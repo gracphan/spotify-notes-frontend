@@ -9,7 +9,8 @@ export default defineConfig({
       input: {
         background: resolve(__dirname, './src/background.js'),
         content: resolve(__dirname, './src/content.js'),
-        auth: resolve(__dirname, './src/auth.js'),
+        authScript: resolve(__dirname, './src/auth.js'),
+        authPage: resolve(__dirname, './src/auth.html'),
         popup: resolve(__dirname, 'popup/popup.html'), // includes popup.js and popup.css
       },
       output: {

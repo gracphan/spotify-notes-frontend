@@ -1,11 +1,32 @@
 // Description: interacts with Spotify page
 console.log("Spotify Notes extension loaded!");
 
+//TODO
+/*
+document.addEventListener('contextmenu', e => {
+  const songRow = e.target.closest('div[data-testid="tracklist-row"]');
+  console.log('Right-clicked element:', e.target);
+  if (songRow) {
+    console.log('Song row detected:', songRow);
+  }
+});*/
+
+document.addEventListener('click', (event) => {
+  if (!event.ctrlKey) return;
+
+  const songRow = event.target.closest('div[data-testid="tracklist-row"]');
+  if (!songRow) return;
+
+  showNoteEditor(songRow, event.pageX, event.pageY);
+});
+
+
+
 // Map to keep track of notes for each song row
 const notes = new Map();
 
 function createNote(text) {
-    let note = document.createElement("div");
+    const note = document.createElement("div");
     note.className = "spotify-note";
     note.innerText = text;
 
@@ -50,7 +71,7 @@ function showNote(songRow, text) {
 
     // Fade in
     requestAnimationFrame(() => {
-        note.style.opacity = "1";
+      note.style.opacity = "1";
     });
 
     // Save note and hideTimeout placeholder
@@ -75,84 +96,105 @@ function hideNote(songRow) {
     notes.get(songRow).hideTimeout = hideTimeout;
 }
 
-function showNoteEditor(songRow, x, y) {
-    // Remove existing editor if any
-    let existingEditor = document.getElementById("spotify-note-editor");
-    if (existingEditor) existingEditor.remove();
+// TODO
+function createLabeledRadio(name, value, text, checked = false) {
+  const label = document.createElement("label");
+  if (text.includes(" ")) label.style.marginLeft = "10px";
 
-    // Create editor container
-    let editor = document.createElement("div");
-    editor.id = "spotify-note-editor";
-    Object.assign(editor.style, {
-        position: "absolute",
-        left: x + "px",
-        top: y + "px",
-        background: "#222",
-        color: "white",
-        padding: "10px",
-        borderRadius: "8px",
-        zIndex: "1100",
-        width: "280px",
-        boxShadow: "0 0 8px rgba(0,0,0,0.7)",
-        fontFamily: "Arial, sans-serif"
-    });
+  const radio = document.createElement("input");
+  radio.type = "radio";
+  radio.name = name;
+  radio.value = value;
+  radio.checked = checked;
 
-    // Inner HTML for textarea + public/private toggle + buttons
-    editor.innerHTML = `
-      <label>Note:</label><br/>
-      <textarea id="note-text" rows="4" style="width:100%; margin-top:5px;"></textarea><br/>
-      <label><input type="radio" name="privacy" value="private" checked> Private</label>
-      <label style="margin-left:10px;"><input type="radio" name="privacy" value="public"> Public</label><br/><br/>
-      <button id="save-note-btn">Save</button>
-      <button id="cancel-note-btn">Cancel</button>
-  `;
-
-
-    document.body.appendChild(editor);
-
-    // Load existing note text and privacy here from storage if you want (later)
-
-    // Button event handlers
-    document.getElementById("save-note-btn").onclick = () => {
-        let text = document.getElementById("note-text").value.trim();
-        let privacy = editor.querySelector('input[name="privacy"]:checked').value;
-        saveNote(songRow, text, privacy);
-        editor.remove();
-    };
-
-    document.getElementById("cancel-note-btn").onclick = () => {
-        editor.remove();
-    };
+  label.appendChild(radio);
+  label.appendChild(document.createTextNode(" " + text));
+  return label;
 }
 
+function showNoteEditor(songRow, x, y) {
+  const existing = document.getElementById("spotify-note-editor");
+  if (existing) existing.remove();
+
+  const editor = document.createElement("div");
+  editor.id = "spotify-note-editor";
+  Object.assign(editor.style, {
+    position: "absolute",
+    left: `${x}px`,
+    top: `${y}px`,
+    background: "#222",
+    color: "white",
+    padding: "10px",
+    borderRadius: "8px",
+    zIndex: "1100",
+    width: "280px",
+    boxShadow: "0 0 8px rgba(0,0,0,0.7)",
+    fontFamily: "Arial, sans-serif",
+  });
+
+  const label = document.createElement("label");
+  label.textContent = "Note:";
+  const textarea = document.createElement("textarea");
+  textarea.id = "note-text";
+  textarea.rows = 4;
+  textarea.style.width = "100%";
+  textarea.style.marginTop = "5px";
+
+  const privacyContainer = document.createElement("div");
+  privacyContainer.style.marginTop = "10px";
+  privacyContainer.appendChild(createLabeledRadio("privacy", "private", "Private", true));
+  privacyContainer.appendChild(createLabeledRadio("privacy", "public", "Public"));
+
+  const buttonContainer = document.createElement("div");
+  buttonContainer.style.marginTop = "10px";
+
+  const saveBtn = document.createElement("button");
+  saveBtn.textContent = "Save";
+
+  const cancelBtn = document.createElement("button");
+  cancelBtn.textContent = "Cancel";
+  cancelBtn.style.marginLeft = "10px";
+
+  buttonContainer.appendChild(saveBtn);
+  buttonContainer.appendChild(cancelBtn);
+
+  editor.appendChild(label);
+  editor.appendChild(document.createElement("br"));
+  editor.appendChild(textarea);
+  editor.appendChild(privacyContainer);
+  editor.appendChild(buttonContainer);
+
+  document.body.appendChild(editor);
+
+  saveBtn.addEventListener("click", () => {
+    const text = textarea.value.trim();
+    const privacy = editor.querySelector('input[name="privacy"]:checked').value;
+    saveNote(songRow, text, privacy);
+    editor.remove();
+  });
+
+  cancelBtn.addEventListener("click", () => {
+    editor.remove();
+  });
+}
+
+
 function saveNote(songRow, text, privacy) {
-    // Example IDs (replace with your real IDs extraction logic)
-    let playlistId = getCurrentPlaylistId(); 
-    let songId = getSongIdFromRow(songRow);
+  const playlistId = getCurrentPlaylistId();
+  const songId = getSongIdFromRow(songRow);
+  if (!playlistId || !songId) return;
 
-    if (!playlistId || !songId) return;
+  const userId = getCurrentUserId() || "guest";
+  const noteKey = `${playlistId}::${songId}`;
+  const noteObj = { userId, playlistId, songId, text, privacy };
 
-    let noteKey = `${playlistId}::${songId}`;
-
-    // Example userId — replace with your actual user system
-    let userId = getCurrentUserId() || "guest";
-
-    let noteObj = {
-        userId,
-        playlistId,
-        songId,
-        text,
-        privacy
-    };
-
-    // Save locally in chrome.storage (example for local only)
-    chrome.storage.local.get(["spotifyNotes"], (result) => {
-        let notes = result.spotifyNotes || {};
-        notes[noteKey] = noteObj;
-        chrome.storage.local.set({ spotifyNotes: notes }, () => {
-            console.log("Note saved", noteObj);
-        });
+  chrome.storage.local.get(["spotifyNotes"], (result) => {
+    const notes = result.spotifyNotes || {};
+    notes[noteKey] = noteObj;
+    chrome.storage.local.set({ spotifyNotes: notes }, () => {
+      console.log("Note saved", noteObj);
     });
+  });
 }
 
 // When mouse hovers over a song
