@@ -1,4 +1,4 @@
-// import { loginWithCustomToken } from "../firebaseClient.js";
+// Description: Gets Spotify token
 
 const clientId = "e4ae39e4f5ce4591b4330297dcfe700a";
 const redirectUri = chrome.identity.getRedirectURL("auth.html");
@@ -120,7 +120,6 @@ const startSpotifyAuth = async () => {
 
       const spotifyId = await getUserProfile();
       if (spotifyId) {
-        // await loginWithCustomToken(spotifyId);
         await chrome.storage.local.set({ spotify_user_id: spotifyId });
         console.log("Spotify user ID stored:");
       } else {
