@@ -81,6 +81,19 @@ const getUserProfile = async () => {
     }
 };
 
+const checkLoginStatus = () => {
+    chrome.storage.local.get(["firebase_uid"], (result) => {
+        const firebaseUid = result.firebase_uid;
+
+        if (firebaseUid) {
+            console.log("✅ Firebase UID already stored");
+            // Optionally: check token expiration or proceed to use the app
+        } else {
+            console.log("🚫 Firebase UID missing — triggering Spotify auth...");
+            startSpotifyAuth(); // Call your full auth flow if needed
+        }
+    });
+}
 
 const startSpotifyAuth = async () => {
     const codeVerifier = generateRandomString(64);
@@ -122,6 +135,9 @@ const startSpotifyAuth = async () => {
             if (spotifyId) {
                 await chrome.storage.local.set({ spotify_user_id: spotifyId });
                 console.log("Spotify user ID stored");
+
+                // Redirect to auth.html to complete Firebase login
+                chrome.tabs.create({ url: chrome.runtime.getURL("auth.html") });
             } else {
                 console.error("Failed to get Spotify ID");
             }
@@ -129,7 +145,5 @@ const startSpotifyAuth = async () => {
     );
 };
 
-// Start the flow
-(async () => {
-    await startSpotifyAuth();
-})();
+// Entry point
+checkLoginStatus();

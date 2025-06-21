@@ -180,6 +180,7 @@ function saveNote(songRow, text, visibility) {
         }
 
         const noteObj = { userId, playlistId, songId, text, visibility };
+        console.log("Saving note:", noteObj);  // <--- DEBUG HERE
 
         fetch("https://spotify-notes-backend-jpat.onrender.com/notes", {
             method: "POST",
