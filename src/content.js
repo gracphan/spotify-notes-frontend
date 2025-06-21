@@ -1,6 +1,11 @@
 // Description: interacts with Spotify page
 console.log("Spotify Notes extension loaded!");
 
+// Map to keep track of notes for each song row
+const notesMap = new Map();
+const noteCache = {};
+
+// Click to show note editor
 document.addEventListener('click', (event) => {
     if (!event.ctrlKey) return;
 
@@ -10,9 +15,7 @@ document.addEventListener('click', (event) => {
     showNoteEditor(songRow, event.pageX, event.pageY);
 });
 
-// Map to keep track of notes for each song row
-const notes = new Map();
-
+// Creates visible note object
 function createNote(text) {
     const note = document.createElement("div");
     note.className = "spotify-note";
@@ -40,48 +43,85 @@ function createNote(text) {
 }
 
 // Show note for a given song row
-function showNote(songRow, text) {
-    // If note already exists for this row, clear hide timer & fade in
-    if (notes.has(songRow)) {
-        const { note, hideTimeout } = notes.get(songRow);
-        clearTimeout(hideTimeout);
-        note.style.opacity = "1";
+function showNoteOnHover(songRow) {
+    console.log("Showing note");
+    const playlistId = getCurrentPlaylistId();
+    const songId = getSongIdFromRow(songRow);
+    if (!playlistId || !songId) return;
+
+    const cacheKey = `${playlistId}::${songId}`;
+
+    const displayNote = (text) => {
+        if (notesMap.has(songRow)) {
+            const { note, hideTimeout } = notesMap.get(songRow);
+            clearTimeout(hideTimeout);
+            note.style.opacity = "1";
+            return;
+        }
+
+        const note = createNote(text);
+
+        const rect = songRow.getBoundingClientRect();
+        note.style.left = (rect.left + window.scrollX + 20) + "px";
+        note.style.top = (rect.top + window.scrollY - 40) + "px";
+
+        // Fade in
+        requestAnimationFrame(() => {
+            note.style.opacity = "1";
+        });
+
+        notesMap.set(songRow, { note, hideTimeout: null });
+
+        const hideTimeout = setTimeout(() => {
+            hideNote(songRow);
+        }, 3000);
+
+        notesMap.get(songRow).hideTimeout = hideTimeout;
+    };
+
+    // If cached, skip fetch
+    if (noteCache[cacheKey]) {
+        displayNote(noteCache[cacheKey].text);
+        console.log("Displaying cached note:", noteCache[cacheKey].text);
         return;
     }
 
-    // Create new note for this song row
-    const note = createNote(text);
+    // Otherwise, fetch from backend
+    chrome.storage.local.get(["firebase_uid"], (result) => {
+        console.log("Fetching note from backend")
+        const userId = result.firebase_uid;
+        if (!userId) return;
 
-    // Position note near the song row
-    let rect = songRow.getBoundingClientRect();
-    note.style.left = (rect.left + window.scrollX + 20) + "px";
-    note.style.top = (rect.top + window.scrollY - 40) + "px";
-
-    // Fade in
-    requestAnimationFrame(() => {
-        note.style.opacity = "1";
+        chrome.runtime.sendMessage({
+            action: "fetchNote",
+            userId,
+            playlistId,
+            songId
+        }, (response) => {
+            if (response?.success && response.data?.text) {
+                noteCache[cacheKey] = response.data;
+                displayNote(response.data.text);
+            }
+        });
     });
-
-    // Save note and hideTimeout placeholder
-    notes.set(songRow, { note, hideTimeout: null });
 }
 
 // Hide note for a given song row
 function hideNote(songRow) {
-    if (!notes.has(songRow)) return;
+    if (!notesMap.has(songRow)) return;
 
-    const { note } = notes.get(songRow);
+    const { note } = notesMap.get(songRow);
 
     note.style.opacity = "0";
 
     // Remove note after fade-out
     const hideTimeout = setTimeout(() => {
         note.remove();
-        notes.delete(songRow);
+        notesMap.delete(songRow);
     }, 200);
 
     // Store hideTimeout so it can be cleared if note is shown again quickly
-    notes.get(songRow).hideTimeout = hideTimeout;
+    notesMap.get(songRow).hideTimeout = hideTimeout;
 }
 
 // TODO
@@ -180,23 +220,15 @@ function saveNote(songRow, text, visibility) {
         }
 
         const noteObj = { userId, playlistId, songId, text, visibility };
-        console.log("Saving note:", noteObj);  // <--- DEBUG HERE
-
-        fetch("https://spotify-notes-backend-jpat.onrender.com/notes", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(noteObj),
+        console.log("Saving note:", noteObj);
+        
+        chrome.runtime.sendMessage({ action: "saveNote", data: noteObj }, (response) => {
+            if (response?.success) {
+                console.log("Note saved!");
+            } else {
+                console.error("Failed to save note:", response?.error);
+            }
         })
-        .then(response => {
-            if (!response.ok) throw new Error("Failed to save note");
-            return response.json();
-        })
-        .then(() => {
-            console.log("Note saved!");
-        })
-        .catch(error => {
-            console.error("Failed to save note:", error);
-        });
     });
 }
 
@@ -218,9 +250,13 @@ function getSongIdFromRow(songRow) {
 // When mouse hovers over a song
 document.addEventListener("mouseover", (event) => {
     const songRow = event.target.closest('div[data-testid="tracklist-row"]');
-    if (songRow) {
-        showNote(songRow, "No notes yet. Click to add one!");
-    }
+    if (!songRow) return;
+    
+    // Avoid retriggering if already hovered
+    if (songRow.dataset._noteHovered) return;
+    songRow.dataset._noteHovered = "true";
+
+    showNoteOnHover(songRow);
 });
 
 document.addEventListener("mouseout", (event) => {
@@ -228,6 +264,7 @@ document.addEventListener("mouseout", (event) => {
     const to = event.relatedTarget?.closest?.('div[data-testid="tracklist-row"]');
 
     if (from && from !== to) {
+        delete from.dataset._noteHovered;
         hideNote(from);
     }
 });
