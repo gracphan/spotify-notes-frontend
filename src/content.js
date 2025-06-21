@@ -23,7 +23,7 @@ function createNote(text) {
 
     Object.assign(note.style, {
         position: "absolute",
-        background: "rgba(254, 22, 22, 0.9)",
+        background: "rgb(66, 66, 66)",
         color: "white",
         padding: "8px",
         borderRadius: "6px",
@@ -44,24 +44,16 @@ function createNote(text) {
 
 // Show note for a given song row
 function showNoteOnHover(songRow) {
-    console.log("Showing note");
-    const playlistId = getCurrentPlaylistId();
-    const songId = getSongIdFromRow(songRow);
-    if (!playlistId || !songId) return;
-
-    const cacheKey = `${playlistId}::${songId}`;
-
-    const displayNote = (text) => {
-        if (notesMap.has(songRow)) {
-            const { note, hideTimeout } = notesMap.get(songRow);
+    const displayNote = (row, text) => {
+        if (notesMap.has(row)) {
+            const { note, hideTimeout } = notesMap.get(row);
             clearTimeout(hideTimeout);
             note.style.opacity = "1";
             return;
         }
 
         const note = createNote(text);
-
-        const rect = songRow.getBoundingClientRect();
+        const rect = row.getBoundingClientRect();
         note.style.left = (rect.left + window.scrollX + 20) + "px";
         note.style.top = (rect.top + window.scrollY - 40) + "px";
 
@@ -70,25 +62,32 @@ function showNoteOnHover(songRow) {
             note.style.opacity = "1";
         });
 
-        notesMap.set(songRow, { note, hideTimeout: null });
+        notesMap.set(row, { note, hideTimeout: null });
 
         const hideTimeout = setTimeout(() => {
-            hideNote(songRow);
+            hideNote(row);
         }, 3000);
 
-        notesMap.get(songRow).hideTimeout = hideTimeout;
+        notesMap.get(row).hideTimeout = hideTimeout;
     };
 
-    // If cached, skip fetch
-    if (noteCache[cacheKey]) {
-        displayNote(noteCache[cacheKey].text);
-        console.log("Displaying cached note:", noteCache[cacheKey].text);
-        return;
+    const playlistId = getCurrentPlaylistId();
+    const songId = getSongIdFromRow(songRow);
+    if (!playlistId || !songId) return;
+
+    const cacheKey = `${playlistId}::${songId}`;
+
+    if (cacheKey in noteCache) {
+        const cached = noteCache[cacheKey];
+        if (cached && cached.text) {
+            displayNote(songRow, cached.text);
+        }
+        return; // Nothing to display, so exit
     }
 
     // Otherwise, fetch from backend
     chrome.storage.local.get(["firebase_uid"], (result) => {
-        console.log("Fetching note from backend")
+        console.log("Fetching note from backend");
         const userId = result.firebase_uid;
         if (!userId) return;
 
@@ -98,9 +97,11 @@ function showNoteOnHover(songRow) {
             playlistId,
             songId
         }, (response) => {
-            if (response?.success && response.data?.text) {
-                noteCache[cacheKey] = response.data;
-                displayNote(response.data.text);
+            if (response?.success) {
+                noteCache[cacheKey] = response.data || null;
+                if (response.data?.text) {
+                    displayNote(songRow, response.data.text);
+                }
             }
         });
     });
