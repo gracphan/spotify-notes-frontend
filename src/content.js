@@ -59,7 +59,7 @@ function showNote(songRow, text) {
 
     // Fade in
     requestAnimationFrame(() => {
-      note.style.opacity = "1";
+        note.style.opacity = "1";
     });
 
     // Save note and hideTimeout placeholder
@@ -156,8 +156,8 @@ function showNoteEditor(songRow, x, y) {
 
     saveBtn.addEventListener("click", () => {
         const text = textarea.value.trim();
-        const privacy = editor.querySelector('input[name="privacy"]:checked').value;
-        saveNote(songRow, text, privacy);
+        const visibility = editor.querySelector('input[name="privacy"]:checked').value;
+        saveNote(songRow, text, visibility);
         editor.remove();
     });
 
@@ -167,24 +167,53 @@ function showNoteEditor(songRow, x, y) {
 }
 
 
-function saveNote(songRow, text, privacy) {
+function saveNote(songRow, text, visibility) {
     const playlistId = getCurrentPlaylistId();
     const songId = getSongIdFromRow(songRow);
     if (!playlistId || !songId) return;
 
-    const userId = getCurrentUserId() || "guest";
-    const noteKey = `${playlistId}::${songId}`;
-    const noteObj = { userId, playlistId, songId, text, privacy };
+    chrome.storage.local.get(["firebase_uid"], (result) => {
+        const userId = result.firebase_uid;
+        if (!userId) {
+            console.error("No Firebase UID found in storage");
+            return;
+        }
 
-    chrome.storage.local.get(["spotifyNotes"], (result) => {
-        const notes = result.spotifyNotes || {};
-        notes[noteKey] = noteObj;
-        chrome.storage.local.set({ spotifyNotes: notes }, () => {
-            console.log("Note saved", noteObj);
+        const noteObj = { userId, playlistId, songId, text, visibility };
+
+        fetch("https://spotify-notes-backend-jpat.onrender.com/notes", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(noteObj),
+        })
+        .then(response => {
+            if (!response.ok) throw new Error("Failed to save note");
+            return response.json();
+        })
+        .then(() => {
+            console.log("Note saved!");
+        })
+        .catch(error => {
+            console.error("Failed to save note:", error);
         });
     });
 }
 
+// ------- HELPER FUNCTIONS -------
+function getCurrentPlaylistId() {
+    const match = window.location.pathname.match(/playlist\/([a-zA-Z0-9]+)/);
+    return match ? match[1] : null;
+}
+
+function getSongIdFromRow(songRow) {
+    const trackLink = songRow.querySelector('a[href^="/track/"]');
+    if (!trackLink) return null;
+
+    const match = trackLink.getAttribute("href").match(/track\/([a-zA-Z0-9]+)/);
+    return match ? match[1] : null;
+}
+
+// ------- EVENT LISTENERS -------
 // When mouse hovers over a song
 document.addEventListener("mouseover", (event) => {
     const songRow = event.target.closest('div[data-testid="tracklist-row"]');
@@ -197,7 +226,6 @@ document.addEventListener("mouseout", (event) => {
     const from = event.target.closest('div[data-testid="tracklist-row"]');
     const to = event.relatedTarget?.closest?.('div[data-testid="tracklist-row"]');
 
-    // Figure out how this works
     if (from && from !== to) {
         hideNote(from);
     }

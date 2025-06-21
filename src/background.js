@@ -5,131 +5,131 @@ const redirectUri = chrome.identity.getRedirectURL("auth.html");
 const scope = "user-read-email playlist-read-private";
 
 const generateRandomString = (length) => {
-  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-  return Array.from(crypto.getRandomValues(new Uint8Array(length)))
-    .map(x => chars[x % chars.length])
-    .join('');
+    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+    return Array.from(crypto.getRandomValues(new Uint8Array(length)))
+        .map(x => chars[x % chars.length])
+        .join('');
 };
 
 const base64encode = (str) => {
-  return btoa(String.fromCharCode(...new Uint8Array(str)))
-    .replace(/=+$/, "")
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_");
+    return btoa(String.fromCharCode(...new Uint8Array(str)))
+        .replace(/=+$/, "")
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_");
 };
 
 const sha256 = async (plain) => {
-  const encoder = new TextEncoder();
-  const data = encoder.encode(plain);
-  return crypto.subtle.digest("SHA-256", data);
+    const encoder = new TextEncoder();
+    const data = encoder.encode(plain);
+    return crypto.subtle.digest("SHA-256", data);
 };
 
 const getSpotifyToken = async (code) => {
-  const { code_verifier } = await new Promise(resolve =>
-    chrome.storage.local.get(["code_verifier"], resolve)
-  );
+    const { code_verifier } = await new Promise(resolve =>
+        chrome.storage.local.get(["code_verifier"], resolve)
+    );
 
-  const body = new URLSearchParams({
-    client_id: clientId,
-    grant_type: "authorization_code",
-    code,
-    redirect_uri: redirectUri,
-    code_verifier
-  });
+    const body = new URLSearchParams({
+        client_id: clientId,
+        grant_type: "authorization_code",
+        code,
+        redirect_uri: redirectUri,
+        code_verifier
+    });
 
-  const response = await fetch("https://accounts.spotify.com/api/token", {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body
-  });
+    const response = await fetch("https://accounts.spotify.com/api/token", {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body
+    });
 
-  const data = await response.json();
+    const data = await response.json();
 
-  if (data.access_token) {
-    await chrome.storage.local.set({ access_token: data.access_token });
-    //chrome.runtime.sendMessage({ status: "token_saved" });
-  } else {
-    //chrome.runtime.sendMessage({ error: "token_error", details: data });
-  }
+    if (data.access_token) {
+        await chrome.storage.local.set({ access_token: data.access_token });
+        //chrome.runtime.sendMessage({ status: "token_saved" });
+    } else {
+        //chrome.runtime.sendMessage({ error: "token_error", details: data });
+    }
 
-  return data.access_token;
+    return data.access_token;
 };
 
 const getUserProfile = async () => {
-  const { access_token } = await new Promise(resolve =>
-    chrome.storage.local.get(["access_token"], resolve)
-  );
+    const { access_token } = await new Promise(resolve =>
+        chrome.storage.local.get(["access_token"], resolve)
+    );
 
-  if (!access_token) {
-    console.error("No access token available");
-    return null;
-  }
+    if (!access_token) {
+        console.error("No access token available");
+        return null;
+    }
 
-  const response = await fetch("https://api.spotify.com/v1/me", {
-    headers: { Authorization: `Bearer ${access_token}` }
-  });
+    const response = await fetch("https://api.spotify.com/v1/me", {
+        headers: { Authorization: `Bearer ${access_token}` }
+    });
 
-  const data = await response.json();
+    const data = await response.json();
 
-  if (response.ok) {
-    const userId = data.id;
-    await chrome.storage.local.set({ spotify_user_id: userId });
-    return userId;
-  } else {
-    console.error("Failed to fetch user profile", data);
-    return null;
-  }
+    if (response.ok) {
+        const userId = data.id;
+        await chrome.storage.local.set({ spotify_user_id: userId });
+        return userId;
+    } else {
+        console.error("Failed to fetch user profile", data);
+        return null;
+    }
 };
 
 
 const startSpotifyAuth = async () => {
-  const codeVerifier = generateRandomString(64);
-  const hashed = await sha256(codeVerifier);
-  const codeChallenge = base64encode(hashed);
+    const codeVerifier = generateRandomString(64);
+    const hashed = await sha256(codeVerifier);
+    const codeChallenge = base64encode(hashed);
 
-  await chrome.storage.local.set({ code_verifier: codeVerifier });
+    await chrome.storage.local.set({ code_verifier: codeVerifier });
 
-  const authUrl = new URL("https://accounts.spotify.com/authorize");
-  authUrl.search = new URLSearchParams({
-    response_type: "code",
-    client_id: clientId,
-    scope,
-    code_challenge_method: "S256",
-    code_challenge: codeChallenge,
-    redirect_uri: redirectUri
-  }).toString();
+    const authUrl = new URL("https://accounts.spotify.com/authorize");
+    authUrl.search = new URLSearchParams({
+        response_type: "code",
+        client_id: clientId,
+        scope,
+        code_challenge_method: "S256",
+        code_challenge: codeChallenge,
+        redirect_uri: redirectUri
+    }).toString();
 
-  chrome.identity.launchWebAuthFlow(
-    { url: authUrl.toString(), interactive: true },
-    async (redirectUrl) => {
-      if (chrome.runtime.lastError || !redirectUrl) {
-        console.error("Auth failed", chrome.runtime.lastError);
-        return;
-      }
+    chrome.identity.launchWebAuthFlow(
+        { url: authUrl.toString(), interactive: true },
+        async (redirectUrl) => {
+            if (chrome.runtime.lastError || !redirectUrl) {
+                console.error("Auth failed", chrome.runtime.lastError);
+                return;
+            }
 
-      const url = new URL(redirectUrl);
-      const code = url.searchParams.get("code");
+            const url = new URL(redirectUrl);
+            const code = url.searchParams.get("code");
 
-      if (!code) {
-        console.error("No auth code found");
-        return;
-      }
+            if (!code) {
+                console.error("No auth code found");
+                return;
+            }
 
-      const token = await getSpotifyToken(code);
-      if (!token) return;
+            const token = await getSpotifyToken(code);
+            if (!token) return;
 
-      const spotifyId = await getUserProfile();
-      if (spotifyId) {
-        await chrome.storage.local.set({ spotify_user_id: spotifyId });
-        console.log("Spotify user ID stored:");
-      } else {
-        console.error("Failed to get Spotify ID");
-      }
-    }
-  );
+            const spotifyId = await getUserProfile();
+            if (spotifyId) {
+                await chrome.storage.local.set({ spotify_user_id: spotifyId });
+                console.log("Spotify user ID stored");
+            } else {
+                console.error("Failed to get Spotify ID");
+            }
+        }
+    );
 };
 
 // Start the flow
 (async () => {
-  await startSpotifyAuth();
+    await startSpotifyAuth();
 })();

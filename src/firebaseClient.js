@@ -2,35 +2,36 @@ import { initializeApp } from "firebase/app";
 import { getAuth, signInWithCustomToken } from "firebase/auth";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyC1PXUIXJxJeu6YbEJ0ewkthDeLuyxtevA",
-  authDomain: "spotify-notes-40f50.firebaseapp.com",
-  projectId: "spotify-notes-40f50",
-  storageBucket: "spotify-notes-40f50.firebasestorage.app",
-  messagingSenderId: "1060832233605",
-  appId: "1:1060832233605:web:19c74dad808f779f82c1ec",
+    apiKey: "AIzaSyC1PXUIXJxJeu6YbEJ0ewkthDeLuyxtevA",
+    authDomain: "spotify-notes-40f50.firebaseapp.com",
+    projectId: "spotify-notes-40f50",
+    storageBucket: "spotify-notes-40f50.firebasestorage.app",
+    messagingSenderId: "1060832233605",
+    appId: "1:1060832233605:web:19c74dad808f779f82c1ec",
 };
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 
 export async function loginWithCustomToken(spotifyUserId) {
-  try {
-    const response = await fetch("https://spotify-notes-backend-jpat.onrender.com/auth/custom-token", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ spotifyUserId })
-    });
+    try {
+        const response = await fetch("https://spotify-notes-backend-jpat.onrender.com/auth/custom-token", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ spotifyUserId })
+        });
 
-    const { token } = await response.json();
-    if (!token) throw new Error("No token returned");
+        const { token } = await response.json();
+        if (!token) throw new Error("No token returned");
 
-    await signInWithCustomToken(auth, token);
-    console.log("✅ Logged into Firebase with custom token");
-  } catch (err) {
-    console.error("❌ Firebase login failed", err);
-  }
+        const userCredential = await signInWithCustomToken(auth, token);
+        console.log("✅ Logged into Firebase with custom token:", userCredential.user.uid);
+
+        return userCredential.user; // return user object for further use
+    } catch (err) {
+        console.error("❌ Firebase login failed", err);
+        throw err;
+    }
 }
 
 export { auth };
