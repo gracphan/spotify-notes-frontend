@@ -147,3 +147,20 @@ const startSpotifyAuth = async () => {
 
 // Entry point
 checkLoginStatus();
+
+// Fetches backend to save note
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message.action === "saveNote") {
+    fetch("https://spotify-notes-backend-jpat.onrender.com/notes", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(message.data),
+    })
+    .then((res) => res.json())
+    .then((data) => sendResponse({ success: true, data }))
+    .catch((err) => sendResponse({ success: false, error: err.message }));
+
+    // Required: tell Chrome this is an async response
+    return true;
+  }
+});
