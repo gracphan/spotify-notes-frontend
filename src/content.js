@@ -20,15 +20,23 @@ function createNote(text, displayName) {
     const note = document.createElement("div");
     note.className = "spotify-note";
 
-    // Dots menu
+    // Header container for label and menu
+    const header = document.createElement("div");
+    header.className = "spotify-note-header";
+
+    // Display name label (top left)
+    const label = document.createElement("div");
+    label.className = "spotify-note-label"
+    label.textContent = displayName;
+
+    // Dots menu (top right)
     const menu = document.createElement("div");
     menu.className = "spotify-note-menu"
     menu.textContent = "⋯";
 
-    // Username label
-    const label = document.createElement("div");
-    label.className = "spotify-note-label"
-    label.textContent = displayName;
+    header.appendChild(label);
+    header.appendChild(menu);
+    note.appendChild(header);
 
     // Editable content
     const editable = document.createElement("div");
@@ -36,8 +44,6 @@ function createNote(text, displayName) {
     editable.contentEditable = true;
     editable.innerText = text || "Click to edit note!";
     
-    note.appendChild(menu);
-    note.appendChild(label);
     note.appendChild(editable);
     return note;
 }

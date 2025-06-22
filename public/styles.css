@@ -7,11 +7,18 @@
     max-width: 250px;
     word-wrap: break-word;
     text-align: center;
-    pointer-events: auto;
-    opacity: 1;
+    pointer-events: none;
+    opacity: 0;
     transition: opacity 0.2s ease-in-out;
     z-index: 1000;
     display: block;
+}
+
+.spotify-note-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
 }
 
 .spotify-note-menu {
