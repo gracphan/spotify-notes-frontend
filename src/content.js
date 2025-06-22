@@ -16,51 +16,27 @@ document.addEventListener('click', (event) => {
 });
 
 // Creates visible note object
-function createNote(text, username) {
+function createNote(text, displayName) {
     const note = document.createElement("div");
     note.className = "spotify-note";
-    //note.innerText = text;
 
-    Object.assign(note.style, {
-        position: "absolute",
-        background: "rgb(66, 66, 66)",
-        color: "white",
-        padding: "8px",
-        borderRadius: "6px",
-        fontSize: "14px",
-        maxWidth: "250px",
-        wordWrap: "break-word",
-        textAlign: "center",
-        pointerEvents: "none",
-        opacity: "0",
-        transition: "opacity 0.2s ease-in-out",
-        zIndex: "1000",
-        display: "block",
-    });
+    // Dots menu
+    const menu = document.createElement("div");
+    menu.className = "spotify-note-menu"
+    menu.textContent = "⋯";
 
     // Username label
     const label = document.createElement("div");
     label.className = "spotify-note-label"
-    label.textContent = username;
-    Object.assign(label.style, {
-        fontWeight: "bold",
-        fontSize: "10px",
-        marginBottom: "4px",
-        color: "white"
-    });
+    label.textContent = displayName;
 
     // Editable content
     const editable = document.createElement("div");
     editable.className = "spotify-note-text";
     editable.contentEditable = true;
     editable.innerText = text || "Click to edit note!";
-    Object.assign(editable.style, {
-        outline: "none",
-        whiteSpace: "pre-wrap",
-        minHeight: "40px",
-        cursor: "text"
-    });
-
+    
+    note.appendChild(menu);
     note.appendChild(label);
     note.appendChild(editable);
     return note;
@@ -169,20 +145,10 @@ function showNoteEditor(songRow, x, y) {
     if (existing) existing.remove();
 
     const editor = document.createElement("div");
+    editor.className = "spotify-note-editor";
     editor.id = "spotify-note-editor";
-    Object.assign(editor.style, {
-        position: "absolute",
-        left: `${x}px`,
-        top: `${y}px`,
-        background: "#222",
-        color: "white",
-        padding: "10px",
-        borderRadius: "8px",
-        zIndex: "1100",
-        width: "280px",
-        boxShadow: "0 0 8px rgba(0,0,0,0.7)",
-        fontFamily: "Arial, sans-serif",
-    });
+    editor.style.left = `${x}px`;
+    editor.style.top = `${y}px`;
 
     const label = document.createElement("label");
     label.textContent = "Note:";
