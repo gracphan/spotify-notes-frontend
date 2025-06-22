@@ -47,9 +47,6 @@ const getSpotifyToken = async (code) => {
 
     if (data.access_token) {
         await chrome.storage.local.set({ access_token: data.access_token });
-        //chrome.runtime.sendMessage({ status: "token_saved" });
-    } else {
-        //chrome.runtime.sendMessage({ error: "token_error", details: data });
     }
 
     return data.access_token;
@@ -73,8 +70,12 @@ const getUserProfile = async () => {
 
     if (response.ok) {
         const userId = data.id;
-        await chrome.storage.local.set({ spotify_user_id: userId });
-        return userId;
+        const displayName = data.display_name || "Anonymous";
+        await chrome.storage.local.set({
+            spotify_user_id: userId,
+            spotify_display_name: displayName
+        });
+        return { userId, displayName };
     } else {
         console.error("Failed to fetch user profile", data);
         return null;
@@ -131,10 +132,13 @@ const startSpotifyAuth = async () => {
             const token = await getSpotifyToken(code);
             if (!token) return;
 
-            const spotifyId = await getUserProfile();
-            if (spotifyId) {
-                await chrome.storage.local.set({ spotify_user_id: spotifyId });
-                console.log("Spotify user ID stored");
+            const userProfile = await getUserProfile();
+            if (userProfile) {
+                await chrome.storage.local.set({
+                    spotify_user_id: userProfile.userId,
+                    spotify_display_name: userProfile.displayName
+                });
+                console.log("Stored Spotify user ID and display name:", userProfile);
 
                 // Redirect to auth.html to complete Firebase login
                 chrome.tabs.create({ url: chrome.runtime.getURL("auth.html") });

@@ -16,10 +16,10 @@ document.addEventListener('click', (event) => {
 });
 
 // Creates visible note object
-function createNote(text) {
+function createNote(text, username) {
     const note = document.createElement("div");
     note.className = "spotify-note";
-    note.innerText = text;
+    //note.innerText = text;
 
     Object.assign(note.style, {
         position: "absolute",
@@ -27,7 +27,7 @@ function createNote(text) {
         color: "white",
         padding: "8px",
         borderRadius: "6px",
-        fontSize: "12px",
+        fontSize: "14px",
         maxWidth: "250px",
         wordWrap: "break-word",
         textAlign: "center",
@@ -38,37 +38,60 @@ function createNote(text) {
         display: "block",
     });
 
-    document.body.appendChild(note);
+    // Username label
+    const label = document.createElement("div");
+    label.className = "spotify-note-label"
+    label.textContent = username;
+    Object.assign(label.style, {
+        fontWeight: "bold",
+        fontSize: "10px",
+        marginBottom: "4px",
+        color: "white"
+    });
+
+    // Editable content
+    const editable = document.createElement("div");
+    editable.className = "spotify-note-text";
+    editable.contentEditable = true;
+    editable.innerText = text || "Click to edit note!";
+    Object.assign(editable.style, {
+        outline: "none",
+        whiteSpace: "pre-wrap",
+        minHeight: "40px",
+        cursor: "text"
+    });
+
+    note.appendChild(label);
+    note.appendChild(editable);
     return note;
 }
 
 // Show note for a given song row
 function showNoteOnHover(songRow) {
-    const displayNote = (row, text) => {
+    const displayNote = (row, text, displayName) => {
         if (notesMap.has(row)) {
             const { note, hideTimeout } = notesMap.get(row);
             clearTimeout(hideTimeout);
             note.style.opacity = "1";
             return;
         }
-
-        const note = createNote(text);
+        
+        const note = createNote(text, displayName);
         const rect = row.getBoundingClientRect();
         note.style.left = (rect.left + window.scrollX + 20) + "px";
         note.style.top = (rect.top + window.scrollY - 40) + "px";
+
+        document.body.appendChild(note);
 
         // Fade in
         requestAnimationFrame(() => {
             note.style.opacity = "1";
         });
 
-        notesMap.set(row, { note, hideTimeout: null });
-
         const hideTimeout = setTimeout(() => {
             hideNote(row);
         }, 3000);
-
-        notesMap.get(row).hideTimeout = hideTimeout;
+        notesMap.set(row, { note, hideTimeout });
     };
 
     const playlistId = getCurrentPlaylistId();
@@ -80,7 +103,7 @@ function showNoteOnHover(songRow) {
     if (cacheKey in noteCache) {
         const cached = noteCache[cacheKey];
         if (cached && cached.text) {
-            displayNote(songRow, cached.text);
+            displayNote(songRow, cached.text, cached.displayName);
         }
         return; // Nothing to display, so exit
     }
@@ -100,7 +123,7 @@ function showNoteOnHover(songRow) {
             if (response?.success) {
                 noteCache[cacheKey] = response.data || null;
                 if (response.data?.text) {
-                    displayNote(songRow, response.data.text);
+                    displayNote(songRow, response.data.text, response.data.displayName);
                 }
             }
         });
@@ -119,13 +142,13 @@ function hideNote(songRow) {
     const hideTimeout = setTimeout(() => {
         note.remove();
         notesMap.delete(songRow);
-    }, 200);
+    }, 3000);
 
     // Store hideTimeout so it can be cleared if note is shown again quickly
     notesMap.get(songRow).hideTimeout = hideTimeout;
 }
 
-// TODO
+// For the public/private buttons on editor
 function createLabeledRadio(name, value, text, checked = false) {
     const label = document.createElement("label");
     if (text.includes(" ")) label.style.marginLeft = "10px";
@@ -207,25 +230,31 @@ function showNoteEditor(songRow, x, y) {
     });
 }
 
-
 function saveNote(songRow, text, visibility) {
     const playlistId = getCurrentPlaylistId();
     const songId = getSongIdFromRow(songRow);
     if (!playlistId || !songId) return;
 
-    chrome.storage.local.get(["firebase_uid"], (result) => {
+    chrome.storage.local.get(["firebase_uid", "spotify_display_name"], (result) => {
         const userId = result.firebase_uid;
+        const displayName = result.spotify_display_name;
         if (!userId) {
             console.error("No Firebase UID found in storage");
             return;
         }
+        else if (!displayName) {
+            console.error("No Spotify display name found in storage");
+            return;
+        }
 
-        const noteObj = { userId, playlistId, songId, text, visibility };
+        const noteObj = { userId, playlistId, songId, displayName, text, visibility };
         console.log("Saving note:", noteObj);
         
         chrome.runtime.sendMessage({ action: "saveNote", data: noteObj }, (response) => {
             if (response?.success) {
                 console.log("Note saved!");
+                // Update cache
+                noteCache[`${playlistId}::${songId}`] = { displayName, text, visibility };
             } else {
                 console.error("Failed to save note:", response?.error);
             }
