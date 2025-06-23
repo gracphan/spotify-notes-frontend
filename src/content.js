@@ -29,12 +29,35 @@ function createNote(text, displayName) {
     label.className = "spotify-note-label"
     label.textContent = displayName;
 
+    // Action menu (edit/delete)
+    const actionMenu = document.createElement("div");
+    actionMenu.className = "spotify-note-actions";
+    actionMenu.style.display = "none";
+
+    const editBtn = document.createElement("button");
+    editBtn.textContent = "Edit";
+
+    const deleteBtn = document.createElement("button");
+    deleteBtn.textContent = "Delete";
+    deleteBtn.style.marginleft = "10px";
+
+    actionMenu.appendChild(editBtn);
+    actionMenu.appendChild(deleteBtn);
+
     // Dots menu (top right)
     const menu = document.createElement("div");
     menu.className = "spotify-note-menu"
     menu.textContent = "⋯";
 
+    // Toggle visibility on menu click
+    menu.addEventListener("click", () => {
+        const showActions = actionMenu.style.display === "none";
+        label.style.display = showActions ? "none" : "block";
+        actionMenu.style.display = showActions ? "flex" : "none";
+    });
+
     header.appendChild(label);
+    header.appendChild(actionMenu);
     header.appendChild(menu);
     note.appendChild(header);
 
@@ -43,8 +66,8 @@ function createNote(text, displayName) {
     editable.className = "spotify-note-text";
     editable.contentEditable = true;
     editable.innerText = text || "Click to edit note!";
-    
     note.appendChild(editable);
+
     return note;
 }
 
@@ -57,7 +80,7 @@ function showNoteOnHover(songRow) {
             note.style.opacity = "1";
             return;
         }
-        
+
         const note = createNote(text, displayName);
         const rect = row.getBoundingClientRect();
         note.style.left = (rect.left + window.scrollX + 20) + "px";
@@ -70,9 +93,25 @@ function showNoteOnHover(songRow) {
             note.style.opacity = "1";
         });
 
-        const hideTimeout = setTimeout(() => {
+        let hideTimeout = setTimeout(() => {
             hideNote(row);
         }, 3000);
+
+        // So note doesn't disappear on hover
+        note.addEventListener("mouseenter", () => {
+            clearTimeout(hideTimeout);
+        });
+
+        note.addEventListener("mouseleave", () => {
+            hideTimeout = setTimeout(() => {
+                hideNote(row);
+            }, 3000);
+            // Update timeout reference in notesMap
+            if (notesMap.has(row)) {
+                notesMap.get(row).hideTimeout = hideTimeout;
+            }
+        });
+
         notesMap.set(row, { note, hideTimeout });
     };
 
@@ -221,7 +260,7 @@ function saveNote(songRow, text, visibility) {
 
         const noteObj = { userId, playlistId, songId, displayName, text, visibility };
         console.log("Saving note:", noteObj);
-        
+
         chrome.runtime.sendMessage({ action: "saveNote", data: noteObj }, (response) => {
             if (response?.success) {
                 console.log("Note saved!");
@@ -253,7 +292,7 @@ function getSongIdFromRow(songRow) {
 document.addEventListener("mouseover", (event) => {
     const songRow = event.target.closest('div[data-testid="tracklist-row"]');
     if (!songRow) return;
-    
+
     // Avoid retriggering if already hovered
     if (songRow.dataset._noteHovered) return;
     songRow.dataset._noteHovered = "true";

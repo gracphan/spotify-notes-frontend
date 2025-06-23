@@ -1,13 +1,12 @@
 .spotify-note {
     position: absolute;
     background: rgb(66, 66, 66);
-    color: white;
     padding: 8px;
+    color: white;
     border-radius: 6px;
     max-width: 250px;
     word-wrap: break-word;
-    text-align: center;
-    pointer-events: none;
+    pointer-events: auto;
     opacity: 0;
     transition: opacity 0.2s ease-in-out;
     z-index: 1000;
@@ -19,22 +18,38 @@
     justify-content: space-between;
     align-items: center;
     margin-bottom: 6px;
-}
-
-.spotify-note-menu {
-    position: absolute;
-    top: 4px;
-    right: 6px;
-    cursor: pointer;
-    font-size: 20px;
-    font-weight: bold;
+    gap: 10px;
 }
 
 .spotify-note-label {
     font-weight: bold;
-    font-size: 12px;
+    font-size: 14px;
     margin-bottom: 4px;
+}
+
+.spotify-note-menu {
+    cursor: pointer;
+    font-size: 30px;
+    font-weight: bold;
+}
+
+.spotify-note-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.spotify-note-actions button {
+    background-color: #828282;
     color: white;
+    border: none;
+    padding: 4px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+}
+
+.spotify-note-actions button:hover {
+    background-color: #626262;
 }
 
 .spotify-note-text {
@@ -42,7 +57,8 @@
     white-space: pre-wrap;
     min-height: 40px;
     cursor: text;
-    font-size: 12px;
+    font-size: 14px;
+    text-align: start;
 }
 
 .spotify-note-editor {
