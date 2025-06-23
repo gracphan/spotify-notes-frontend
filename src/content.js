@@ -4,6 +4,8 @@ console.log("Spotify Notes extension loaded!");
 // Map to keep track of notes for each song row
 const notesMap = new Map();
 const noteCache = {};
+let isHoveringNote = false;
+let currentNote = null;
 
 // Click to show note editor
 document.addEventListener('click', (event) => {
@@ -73,47 +75,8 @@ function createNote(text, displayName) {
 
 // Show note for a given song row
 function showNoteOnHover(songRow) {
-    const displayNote = (row, text, displayName) => {
-        if (notesMap.has(row)) {
-            const { note, hideTimeout } = notesMap.get(row);
-            clearTimeout(hideTimeout);
-            note.style.opacity = "1";
-            return;
-        }
-
-        const note = createNote(text, displayName);
-        const rect = row.getBoundingClientRect();
-        note.style.left = (rect.left + window.scrollX + 20) + "px";
-        note.style.top = (rect.top + window.scrollY - 40) + "px";
-
-        document.body.appendChild(note);
-
-        // Fade in
-        requestAnimationFrame(() => {
-            note.style.opacity = "1";
-        });
-
-        let hideTimeout = setTimeout(() => {
-            hideNote(row);
-        }, 3000);
-
-        // So note doesn't disappear on hover
-        note.addEventListener("mouseenter", () => {
-            clearTimeout(hideTimeout);
-        });
-
-        note.addEventListener("mouseleave", () => {
-            hideTimeout = setTimeout(() => {
-                hideNote(row);
-            }, 3000);
-            // Update timeout reference in notesMap
-            if (notesMap.has(row)) {
-                notesMap.get(row).hideTimeout = hideTimeout;
-            }
-        });
-
-        notesMap.set(row, { note, hideTimeout });
-    };
+    if (isHoveringNote) return; // if already hovering over note, don't need to run
+    removeCurrentNoteIfAny();
 
     const playlistId = getCurrentPlaylistId();
     const songId = getSongIdFromRow(songRow);
@@ -126,7 +89,7 @@ function showNoteOnHover(songRow) {
         if (cached && cached.text) {
             displayNote(songRow, cached.text, cached.displayName);
         }
-        return; // Nothing to display, so exit
+        return;
     }
 
     // Otherwise, fetch from backend
@@ -163,7 +126,9 @@ function hideNote(songRow) {
     const hideTimeout = setTimeout(() => {
         note.remove();
         notesMap.delete(songRow);
-    }, 3000);
+        if (currentNote === note) currentNote = null;
+        isHoveringNote = false;
+    }, 300);
 
     // Store hideTimeout so it can be cleared if note is shown again quickly
     notesMap.get(songRow).hideTimeout = hideTimeout;
@@ -287,13 +252,85 @@ function getSongIdFromRow(songRow) {
     return match ? match[1] : null;
 }
 
+function displayNote(row, text, displayName) {
+    if (notesMap.has(row)) {
+        const { note, hideTimeout } = notesMap.get(row);
+        if (document.body.contains(note)) {
+            clearTimeout(hideTimeout);
+            note.style.opacity = "1";
+            return;
+        }
+        notesMap.delete(row); // clean stale
+    }
+
+    const note = createNote(text, displayName);
+    document.body.appendChild(note);
+
+    positionNoteAboveRow(note, row);
+
+    currentNote = note;
+
+    requestAnimationFrame(() => {
+        note.style.opacity = "1";
+    });
+
+    let hideTimeout = setTimeout(() => {
+        hideNote(row);
+    }, 3000);
+
+    note.addEventListener("mouseenter", () => {
+        clearTimeout(hideTimeout);
+        isHoveringNote = true;
+    });
+
+    note.addEventListener("mouseleave", () => {
+        isHoveringNote = false;
+        hideTimeout = setTimeout(() => {
+            if (!note.matches(':hover')) {
+                hideNote(row);
+            }
+        }, 3000);
+        if (notesMap.has(row)) {
+            notesMap.get(row).hideTimeout = hideTimeout;
+        }
+    });
+
+    notesMap.set(row, { note, hideTimeout });
+}
+
+function removeCurrentNoteIfAny() {
+    if (currentNote && document.body.contains(currentNote)) {
+        currentNote.remove();
+    }
+    currentNote = null;
+    isHoveringNote = false;
+}
+
+function positionNoteAboveRow(note, row) {
+    const rect = row.getBoundingClientRect();
+    note.style.left = `${rect.left + window.scrollX + 20}px`;
+
+    // Temporarily show note invisibly to get height
+    note.style.visibility = "hidden";
+    note.style.display = "block";
+
+    const noteHeight = note.offsetHeight;
+    note.style.top = `${rect.top + window.scrollY - noteHeight - 8}px`;
+
+    note.style.visibility = "";
+}
+
 // ------- EVENT LISTENERS -------
 // When mouse hovers over a song
 document.addEventListener("mouseover", (event) => {
+    // Skip if not an Element (safety check)
+    if (!(event.target instanceof Element)) return;
+
+    // Find the nearest song row container from the hovered element
     const songRow = event.target.closest('div[data-testid="tracklist-row"]');
     if (!songRow) return;
 
-    // Avoid retriggering if already hovered
+    // Avoid retriggering hover behavior
     if (songRow.dataset._noteHovered) return;
     songRow.dataset._noteHovered = "true";
 
@@ -301,14 +338,19 @@ document.addEventListener("mouseover", (event) => {
 });
 
 document.addEventListener("mouseout", (event) => {
+    if (!(event.target instanceof Element)) return;
+
     const from = event.target.closest('div[data-testid="tracklist-row"]');
-    const to = event.relatedTarget?.closest?.('div[data-testid="tracklist-row"]');
+    const to = event.relatedTarget instanceof Element
+        ? event.relatedTarget.closest('div[data-testid="tracklist-row"]')
+        : null;
 
     if (from && from !== to) {
         delete from.dataset._noteHovered;
         hideNote(from);
     }
 });
+
 
 // MutationObserver to keep script active after Spotify updates the page
 let observer = new MutationObserver(() => {

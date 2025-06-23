@@ -14,22 +14,25 @@
 }
 
 .spotify-note-header {
+    background-color: red;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 6px;
+    margin-bottom: 4px;
     gap: 10px;
 }
 
 .spotify-note-label {
+    background-color: pink;
     font-weight: bold;
     font-size: 14px;
     margin-bottom: 4px;
 }
 
 .spotify-note-menu {
+    background-color: paleturquoise;
     cursor: pointer;
-    font-size: 30px;
+    font-size: 14px;
     font-weight: bold;
 }
 
@@ -53,6 +56,7 @@
 }
 
 .spotify-note-text {
+    background-color: plum;
     outline: none;
     white-space: pre-wrap;
     min-height: 40px;
