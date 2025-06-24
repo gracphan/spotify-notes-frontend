@@ -359,6 +359,12 @@ document.addEventListener("mouseout", (event) => {
     }
 });
 
+window.addEventListener("scroll", () => {
+    if (!currentNote) return;
+    positionNoteAboveRow(currentNoteWrapper, currentNoteRow);
+}, { passive: true });
+
+
 
 // MutationObserver to keep script active after Spotify updates the page
 let observer = new MutationObserver(() => {
