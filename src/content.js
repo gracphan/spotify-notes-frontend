@@ -1,8 +1,9 @@
 // Description: interacts with Spotify page
 console.log("Spotify Notes extension loaded!");
 
-// Map to keep track of notes for each song row
+// Map to keep track of currently displayed notes
 const notesMap = new Map();
+// Stores fetched data
 const noteCache = {};
 let isHoveringNote = false;
 let currentNote = null;
@@ -19,6 +20,9 @@ document.addEventListener('click', (event) => {
 
 // Creates visible note object
 function createNote(text, displayName) {
+    const wrapper = document.createElement("div");
+    wrapper.className = "spotify-note-wrapper";
+
     const note = document.createElement("div");
     note.className = "spotify-note";
 
@@ -41,7 +45,7 @@ function createNote(text, displayName) {
 
     const deleteBtn = document.createElement("button");
     deleteBtn.textContent = "Delete";
-    deleteBtn.style.marginleft = "10px";
+    deleteBtn.style.marginLeft = "10px";
 
     actionMenu.appendChild(editBtn);
     actionMenu.appendChild(deleteBtn);
@@ -70,7 +74,13 @@ function createNote(text, displayName) {
     editable.innerText = text || "Click to edit note!";
     note.appendChild(editable);
 
-    return note;
+    const hoverBridge = document.createElement("div");
+    hoverBridge.className = "spotify-note-hover-bridge";
+
+    wrapper.appendChild(note);
+    wrapper.appendChild(hoverBridge);
+
+    return { wrapper, note, hoverBridge };
 }
 
 // Show note for a given song row
@@ -118,15 +128,15 @@ function showNoteOnHover(songRow) {
 function hideNote(songRow) {
     if (!notesMap.has(songRow)) return;
 
-    const { note } = notesMap.get(songRow);
+    const { wrapper } = notesMap.get(songRow);
 
-    note.style.opacity = "0";
+    wrapper.style.opacity = "0";
 
     // Remove note after fade-out
     const hideTimeout = setTimeout(() => {
-        note.remove();
+        wrapper.remove();
         notesMap.delete(songRow);
-        if (currentNote === note) currentNote = null;
+        if (currentNote === wrapper) currentNote = null;
         isHoveringNote = false;
     }, 300);
 
@@ -253,49 +263,47 @@ function getSongIdFromRow(songRow) {
 }
 
 function displayNote(row, text, displayName) {
+    // If row already has note currently displayed, reset timer
     if (notesMap.has(row)) {
-        const { note, hideTimeout } = notesMap.get(row);
-        if (document.body.contains(note)) {
+        const { wrapper, hideTimeout } = notesMap.get(row);
+        if (document.body.contains(wrapper)) {
             clearTimeout(hideTimeout);
-            note.style.opacity = "1";
+            wrapper.style.opacity = "1";
             return;
         }
-        notesMap.delete(row); // clean stale
+        notesMap.delete(row);
     }
 
-    const note = createNote(text, displayName);
-    document.body.appendChild(note);
+    const { wrapper } = createNote(text, displayName);
+    document.body.appendChild(wrapper);
 
-    positionNoteAboveRow(note, row);
-
-    currentNote = note;
+    positionNoteAboveRow(wrapper, row);
+    
+    currentNote = wrapper;
 
     requestAnimationFrame(() => {
-        note.style.opacity = "1";
+        wrapper.style.opacity = "1";
     });
 
-    let hideTimeout = setTimeout(() => {
-        hideNote(row);
-    }, 3000);
+    let hideTimeout;
 
-    note.addEventListener("mouseenter", () => {
+    wrapper.addEventListener("mouseenter", () => {
         clearTimeout(hideTimeout);
         isHoveringNote = true;
     });
 
-    note.addEventListener("mouseleave", () => {
+    wrapper.addEventListener("mouseleave", () => {
         isHoveringNote = false;
         hideTimeout = setTimeout(() => {
-            if (!note.matches(':hover')) {
-                hideNote(row);
-            }
-        }, 3000);
+            hideNote(row);
+        }, 300);
+        clearTimeout(hideTimeout);
         if (notesMap.has(row)) {
             notesMap.get(row).hideTimeout = hideTimeout;
         }
     });
 
-    notesMap.set(row, { note, hideTimeout });
+    notesMap.set(row, { wrapper, hideTimeout });
 }
 
 function removeCurrentNoteIfAny() {
@@ -306,18 +314,18 @@ function removeCurrentNoteIfAny() {
     isHoveringNote = false;
 }
 
-function positionNoteAboveRow(note, row) {
+function positionNoteAboveRow(wrapper, row) {
     const rect = row.getBoundingClientRect();
-    note.style.left = `${rect.left + window.scrollX + 20}px`;
 
     // Temporarily show note invisibly to get height
-    note.style.visibility = "hidden";
-    note.style.display = "block";
+    wrapper.style.visibility = "hidden";
+    wrapper.style.display = "block";
 
-    const noteHeight = note.offsetHeight;
-    note.style.top = `${rect.top + window.scrollY - noteHeight - 8}px`;
+    const wrapperHeight = wrapper.offsetHeight;
+    wrapper.style.left = `${rect.left + window.scrollX + 20}px`;
+    wrapper.style.top = `${rect.top + window.scrollY - wrapperHeight + 10}px`;
 
-    note.style.visibility = "";
+    wrapper.style.visibility = "";
 }
 
 // ------- EVENT LISTENERS -------
