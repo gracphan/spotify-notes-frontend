@@ -7,6 +7,7 @@ const notesMap = new Map();
 const noteCache = {};
 let isHoveringNote = false;
 let currentNote = null;
+let currentSongRow = null;
 
 // Click to show note editor
 document.addEventListener('click', (event) => {
@@ -87,6 +88,8 @@ function createNote(text, displayName) {
 function showNoteOnHover(songRow) {
     if (isHoveringNote) return; // if already hovering over note, don't need to run
     removeCurrentNoteIfAny();
+
+    currentSongRow = songRow;
 
     const playlistId = getCurrentPlaylistId();
     const songId = getSongIdFromRow(songRow);
@@ -278,7 +281,6 @@ function displayNote(row, text, displayName) {
     document.body.appendChild(wrapper);
 
     positionNoteAboveRow(wrapper, row);
-    
     currentNote = wrapper;
 
     requestAnimationFrame(() => {
@@ -302,6 +304,16 @@ function displayNote(row, text, displayName) {
             notesMap.get(row).hideTimeout = hideTimeout;
         }
     });
+
+    const scrollParent = getScrollParent(row);
+    if (scrollParent && !scrollParent.dataset._noteScrollListenerAttached) {
+        scrollParent.addEventListener("scroll", () => {
+            if (currentSongRow && currentNote) {
+                positionNoteAboveRow(currentNote, currentSongRow);
+            }
+        });
+        scrollParent.dataset._noteScrollListenerAttached = "true";
+    }
 
     notesMap.set(row, { wrapper, hideTimeout });
 }
@@ -327,6 +339,19 @@ function positionNoteAboveRow(wrapper, row) {
 
     wrapper.style.visibility = "";
 }
+
+function getScrollParent(el) {
+    while (el && el !== document.body) {
+        const style = getComputedStyle(el);
+        const overflowY = style.overflowY;
+        if (overflowY === "auto" || overflowY === "scroll") {
+            return el;
+        }
+        el = el.parentElement;
+    }
+    return window;
+}
+
 
 // ------- EVENT LISTENERS -------
 // When mouse hovers over a song
