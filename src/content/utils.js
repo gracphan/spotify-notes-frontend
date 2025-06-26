@@ -1,0 +1,24 @@
+export function getCurrentPlaylistId() {
+    const match = window.location.pathname.match(/playlist\/([a-zA-Z0-9]+)/);
+    return match ? match[1] : null;
+}
+
+export function getSongIdFromRow(songRow) {
+    const trackLink = songRow.querySelector('a[href^="/track/"]');
+    if (!trackLink) return null;
+
+    const match = trackLink.getAttribute("href").match(/track\/([a-zA-Z0-9]+)/);
+    return match ? match[1] : null;
+}
+
+export function getScrollParent(el) {
+    while (el && el !== document.body) {
+        const style = getComputedStyle(el);
+        const overflowY = style.overflowY;
+        if (overflowY === "auto" || overflowY === "scroll") {
+            return el;
+        }
+        el = el.parentElement;
+    }
+    return window;
+}

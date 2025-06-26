@@ -1,4 +1,4 @@
-// Description: interacts with Spotify page
+/*// Description: interacts with Spotify page
 console.log("Spotify Notes extension loaded!");
 
 // Map to keep track of currently displayed notes
@@ -398,4 +398,4 @@ let observer = new MutationObserver(() => {
 observer.observe(document.body, { childList: true, subtree: true });
 
 console.log("Spotify Notes: Note script running!");
-
+*/

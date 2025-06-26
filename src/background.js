@@ -87,10 +87,10 @@ const checkLoginStatus = () => {
         const firebaseUid = result.firebase_uid;
 
         if (firebaseUid) {
-            console.log("✅ Firebase UID already stored");
+            console.log("Firebase UID already stored");
             // Optionally: check token expiration or proceed to use the app
         } else {
-            console.log("🚫 Firebase UID missing — triggering Spotify auth...");
+            console.log("Firebase UID missing — triggering Spotify auth...");
             startSpotifyAuth(); // Call your full auth flow if needed
         }
     });
@@ -179,4 +179,16 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
         return true;
     }
+/*
+    if (message.action === "deleteNote") {
+        const { userId, playlistId, songId } = message;
+        fetch(`https://spotify-notes-backend-jpat.onrender.com/notes/${userId}/${playlistId}/${songId}`, {
+            method: "DELETE"
+        })
+            .then((res) => res.json())
+            .then((data) => sendResponse({ success: true, data }))
+            .catch((err) => sendResponse({ success: false, error: err.message }));
+
+        return true;
+    }*/
 });
