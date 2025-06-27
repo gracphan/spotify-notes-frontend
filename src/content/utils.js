@@ -3,12 +3,22 @@ export function getCurrentPlaylistId() {
     return match ? match[1] : null;
 }
 
+export function getCurrentPlaylistName() {
+    const titleElement = document.querySelector('[data-testid="entityTitle"]');
+    return titleElement ? titleElement.textContent.trim() : null;
+}
+
 export function getSongIdFromRow(songRow) {
     const trackLink = songRow.querySelector('a[href^="/track/"]');
     if (!trackLink) return null;
 
     const match = trackLink.getAttribute("href").match(/track\/([a-zA-Z0-9]+)/);
     return match ? match[1] : null;
+}
+
+export function getSongNameFromRow(songRow) {
+    const nameElement = songRow.querySelector('[data-testid="track-name"]');
+    return nameElement ? nameElement.textContent.trim() : null;
 }
 
 export function getScrollParent(el) {

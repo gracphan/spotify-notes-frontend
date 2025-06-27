@@ -16,7 +16,7 @@ import { loginWithCustomToken, auth } from "./firebaseClient.js";
     try {
         const user = await loginWithCustomToken(spotify_user_id);
         chrome.storage.local.set({ firebase_uid: user.uid }, () => {
-            console.log("✅ Firebase UID saved to storage");
+            console.log("Firebase UID saved to storage");
         });
     } catch (err) {
         console.error("Login failed", err);

@@ -70,11 +70,28 @@ const getUserProfile = async () => {
 
     if (response.ok) {
         const userId = data.id;
-        const displayName = data.display_name || "Anonymous";
-        await chrome.storage.local.set({
-            spotify_user_id: userId,
-            spotify_display_name: displayName
-        });
+        const displayName = data.display_name;
+        
+        // Sync with backend
+        try {
+            const res = await fetch("https://spotify-notes-backend-jpat.onrender.com/users/sync-profile", { 
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ userId, displayName })
+            });
+
+            const data = await res.json();
+
+            if (res.ok && data.lastFetched) {
+                await chrome.storage.local.set({ last_fetched: data.lastFetched });
+                console.log("Synced user profile with backend and updated lastFetched locally");
+            } else {
+                console.warn("Sync worked but no lastFetched returned:", data);
+            }
+            
+        } catch (err) {
+            console.error("Failed to sync user profile:", err);
+        }
         return { userId, displayName };
     } else {
         console.error("Failed to fetch user profile", data);
@@ -138,12 +155,12 @@ const startSpotifyAuth = async () => {
                     spotify_user_id: userProfile.userId,
                     spotify_display_name: userProfile.displayName
                 });
-                console.log("Stored Spotify user ID and display name:", userProfile);
+                console.log("Stored Spotify user profile");
 
                 // Redirect to auth.html to complete Firebase login
                 chrome.tabs.create({ url: chrome.runtime.getURL("auth.html") });
             } else {
-                console.error("Failed to get Spotify ID");
+                console.error("Failed to get Spotify user profile");
             }
         }
     );

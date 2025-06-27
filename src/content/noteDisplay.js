@@ -1,4 +1,4 @@
-// Functions to get note to appear on screen
+// Description: Functions to get note to appear on screen
 
 import { state } from "./globals.js";
 import { getCurrentPlaylistId, getSongIdFromRow, getScrollParent } from "./utils.js";
