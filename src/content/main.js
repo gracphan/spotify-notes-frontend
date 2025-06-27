@@ -3,8 +3,24 @@
 import { state } from "./globals.js";
 import { showNoteOnHover, hideNote, positionNoteAboveRow } from "./noteDisplay.js";
 import { saveNote } from "./noteFunctions.js";
+import { getCurrentPlaylistId } from "./utils.js";
 console.log("Spotify Notes extension loaded!");
 
+// When page loads, get users in playlist
+state.playlistId = getCurrentPlaylistId();
+chrome.runtime.sendMessage(
+    { action: "fetchCollaborators", playlistId: state.playlistId },
+    (response) => {
+        if (response?.success) {
+            const userIds = response.userIds;
+            state.collaboratorCache = userIds;
+            console.log("Fetched collaborators:", userIds);
+        } else {
+            console.warn("No collaborators found or failed to fetch:", response?.error);
+            state.collaboratorCache = [];
+        }
+    }
+)
 
 // Click to show note editor
 document.addEventListener('click', (event) => {

@@ -1,7 +1,9 @@
 // globals.js
 export const state = {
-  currentNote: null,
-  currentSongRow: null,
-  noteCache: {},
-  notesMap: new Map(),
+    playlistId: null,
+    currentNote: null,
+    currentSongRow: null,
+    noteCache: {},
+    notesMap: new Map(),
+    collaboratorCache: []
 };

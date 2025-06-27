@@ -1,7 +1,7 @@
 // Description: Functions to get note to appear on screen
 
 import { state } from "./globals.js";
-import { getCurrentPlaylistId, getSongIdFromRow, getScrollParent } from "./utils.js";
+import { getSongIdFromRow, getScrollParent } from "./utils.js";
 
 let isHoveringNote = false;
 
@@ -77,11 +77,10 @@ export function showNoteOnHover(songRow) {
 
     currentSongRow = songRow;
 
-    const playlistId = getCurrentPlaylistId();
     const songId = getSongIdFromRow(songRow);
-    if (!playlistId || !songId) return;
+    if (!state.playlistId || !songId) return;
 
-    const cacheKey = `${playlistId}::${songId}`;
+    const cacheKey = `${state.playlistId}::${songId}`;
 
     if (cacheKey in state.noteCache) {
         const cached = state.noteCache[cacheKey];
@@ -92,15 +91,15 @@ export function showNoteOnHover(songRow) {
     }
 
     // Otherwise, fetch from backend
-    chrome.storage.local.get(["firebase_uid"], (result) => {
-        console.log("Fetching note from backend");
-        const userId = result.firebase_uid;
-        if (!userId) return;
+    console.log("Fetching note from backend");
+    // Iterate through collaborators
+    for (const userId of state.collaboratorCache) {
+        if (!userId) continue;
 
         chrome.runtime.sendMessage({
             action: "fetchNote",
             userId,
-            playlistId,
+            playlistId: state.playlistId,
             songId
         }, (response) => {
             if (response?.success) {
@@ -110,7 +109,7 @@ export function showNoteOnHover(songRow) {
                 }
             }
         });
-    });
+    }
 }
 
 function displayNote(row, text, displayName) {

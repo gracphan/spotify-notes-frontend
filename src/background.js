@@ -187,9 +187,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.action === "fetchNote") {
         const { userId, playlistId, songId } = message;
 
-        fetch(`https://spotify-notes-backend-jpat.onrender.com/notes/${userId}/${playlistId}/${songId}`, {
-            method: "GET"
-        })
+        fetch(`https://spotify-notes-backend-jpat.onrender.com/notes/${userId}/${playlistId}/${songId}`)
             .then((res) => res.json())
             .then((data) => sendResponse({ success: true, data }))
             .catch((err) => sendResponse({ success: false, error: err.message }));
@@ -208,4 +206,20 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
         return true;
     }*/
+
+    if (message.action === "fetchCollaborators") {
+        const { playlistId } = message;
+
+        fetch(`https://spotify-notes-backend-jpat.onrender.com/users/playlist-collaborators/${playlistId}`)
+            .then(res => res.json())
+            .then(data => {
+                const userIds = data.userIds || [];
+                sendResponse({ success: true, userIds });
+            })
+            .catch(err => {
+                sendResponse({ success: false, error: err.message });
+            });
+        
+        return true;
+    }
 });

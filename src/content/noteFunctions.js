@@ -1,15 +1,14 @@
 // Description: Handles saving, deleting, and editing notes
 
 import { state } from "./globals.js";
-import { getCurrentPlaylistId, getCurrentPlaylistName, getSongIdFromRow, getSongNameFromRow } from "./utils.js";
+import { getCurrentPlaylistName, getSongIdFromRow, getSongNameFromRow } from "./utils.js";
 
 // TODO: should only attach display name of current user to note
 export function saveNote(songRow, text, visibility) {
-    const playlistId = getCurrentPlaylistId();
     const playlistName = getCurrentPlaylistName();
     const songId = getSongIdFromRow(songRow);
     const songName = "Song name doesn't work :(";//getSongNameFromRow(songRow);
-    if (!playlistId || !songId) return;
+    if (!state.playlistId || !songId) return;
 
     chrome.storage.local.get(["firebase_uid", "spotify_display_name"], (result) => {
         const userId = result.firebase_uid;
@@ -23,14 +22,14 @@ export function saveNote(songRow, text, visibility) {
             return;
         }
 
-        const noteObj = { userId, playlistId, playlistName, songId, songName, text, visibility };
+        const noteObj = { userId, playlistId: state.playlistId, playlistName, songId, songName, text, visibility };
         console.log("Saving note:", noteObj);
 
         chrome.runtime.sendMessage({ action: "saveNote", data: noteObj }, (response) => {
             if (response?.success) {
                 console.log("Note saved!");
                 // Update cache
-                state.noteCache[`${playlistId}::${songId}`] = { displayName, text, visibility };
+                state.noteCache[`${state.playlistId}::${songId}`] = { displayName, text, visibility };
             } else {
                 console.error("Failed to save note:", response?.error);
             }
