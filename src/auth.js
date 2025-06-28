@@ -1,4 +1,5 @@
 import { loginWithCustomToken, auth } from "./firebaseClient.js";
+import { onAuthStateChanged } from "firebase/auth";
 
 (async () => {
     console.log("Starting auth.js");
@@ -25,3 +26,16 @@ import { loginWithCustomToken, auth } from "./firebaseClient.js";
     // Optional: Close the auth.html tab
     //window.close();
 })();
+
+// Listens to login/logout changes
+onAuthStateChanged(auth, (user) => {
+    if (user) {
+        chrome.storage.local.set({ firebase_uid: user.uid }, () => {
+            console.log("Firebase UID refreshed in storage:", user.uid);
+        });
+    } else {
+        chrome.storage.local.remove("firebase_uid", () => {
+            console.log("User signed out — removed Firebase UID from storage");
+        });
+    }
+});

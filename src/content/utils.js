@@ -1,3 +1,5 @@
+import { state } from "./globals";
+
 export function getCurrentPlaylistId() {
     const match = window.location.pathname.match(/playlist\/([a-zA-Z0-9]+)/);
     return match ? match[1] : null;
@@ -31,4 +33,12 @@ export function getScrollParent(el) {
         el = el.parentElement;
     }
     return window;
+}
+
+export function removeCurrentNoteIfAny() {
+    if (state.currentNote && document.body.contains(state.currentNote)) {
+        state.currentNote.remove();
+    }
+    state.currentNote = null;
+    state.isHoveringNote = false;
 }

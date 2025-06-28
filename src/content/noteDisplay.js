@@ -1,12 +1,11 @@
 // Description: Functions to get note to appear on screen
 
 import { state } from "./globals.js";
-import { getSongIdFromRow, getScrollParent } from "./utils.js";
-
-let isHoveringNote = false;
+import { getSongIdFromRow, getScrollParent, removeCurrentNoteIfAny } from "./utils.js";
+import { deleteNote } from "./noteFunctions.js";
 
 // Creates visible note object
-function createNote(text, displayName) {
+function createNote(text, displayName, songRow) {
     const wrapper = document.createElement("div");
     wrapper.className = "spotify-note-wrapper";
 
@@ -33,6 +32,10 @@ function createNote(text, displayName) {
     const deleteBtn = document.createElement("button");
     deleteBtn.textContent = "Delete";
     deleteBtn.style.marginLeft = "10px";
+
+    deleteBtn.addEventListener("click", () => {
+        deleteNote(songRow);
+    })
 
     actionMenu.appendChild(editBtn);
     actionMenu.appendChild(deleteBtn);
@@ -72,7 +75,7 @@ function createNote(text, displayName) {
 
 // Show note for a given song row
 export function showNoteOnHover(songRow) {
-    if (isHoveringNote) return; // if already hovering over note, don't need to run
+    if (state.isHoveringNote) return; // if already hovering over note, don't need to run
     removeCurrentNoteIfAny();
 
     currentSongRow = songRow;
@@ -124,7 +127,7 @@ function displayNote(row, text, displayName) {
         state.notesMap.delete(row);
     }
 
-    const { wrapper } = createNote(text, displayName);
+    const { wrapper } = createNote(text, displayName, row);
     document.body.appendChild(wrapper);
 
     positionNoteAboveRow(wrapper, row);
@@ -138,11 +141,11 @@ function displayNote(row, text, displayName) {
 
     wrapper.addEventListener("mouseenter", () => {
         clearTimeout(hideTimeout);
-        isHoveringNote = true;
+        state.isHoveringNote = true;
     });
 
     wrapper.addEventListener("mouseleave", () => {
-        isHoveringNote = false;
+        state.isHoveringNote = false;
         hideTimeout = setTimeout(() => {
             hideNote(row);
         }, 300);
@@ -178,19 +181,11 @@ export function hideNote(songRow) {
         wrapper.remove();
         state.notesMap.delete(songRow);
         if (state.currentNote === wrapper) state.currentNote = null;
-        isHoveringNote = false;
+        state.isHoveringNote = false;
     }, 300);
 
     // Store hideTimeout so it can be cleared if note is shown again quickly
     state.notesMap.get(songRow).hideTimeout = hideTimeout;
-}
-
-function removeCurrentNoteIfAny() {
-    if (state.currentNote && document.body.contains(state.currentNote)) {
-        state.currentNote.remove();
-    }
-    state.currentNote = null;
-    isHoveringNote = false;
 }
 
 export function positionNoteAboveRow(wrapper, row) {

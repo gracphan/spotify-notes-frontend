@@ -194,18 +194,26 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
         return true;
     }
-/*
+
     if (message.action === "deleteNote") {
         const { userId, playlistId, songId } = message;
         fetch(`https://spotify-notes-backend-jpat.onrender.com/notes/${userId}/${playlistId}/${songId}`, {
             method: "DELETE"
         })
-            .then((res) => res.json())
-            .then((data) => sendResponse({ success: true, data }))
-            .catch((err) => sendResponse({ success: false, error: err.message }));
+            .then(res => res.json().then(data => ({ ok: res.ok, data })))
+            .then(({ ok, data }) => {
+                if (ok) {
+                    sendResponse({ success: true, data });
+                } else {
+                    sendResponse({ success: false, error: data.error });
+                }
+            })
+            .catch(err => {
+                sendResponse({ success: false, error: err.message });
+            });
 
         return true;
-    }*/
+    }
 
     if (message.action === "fetchCollaborators") {
         const { playlistId } = message;

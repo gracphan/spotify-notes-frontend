@@ -1,7 +1,7 @@
 // Description: Handles saving, deleting, and editing notes
 
 import { state } from "./globals.js";
-import { getCurrentPlaylistName, getSongIdFromRow, getSongNameFromRow } from "./utils.js";
+import { getCurrentPlaylistName, getSongIdFromRow, getSongNameFromRow, removeCurrentNoteIfAny } from "./utils.js";
 
 // TODO: should only attach display name of current user to note
 export function saveNote(songRow, text, visibility) {
@@ -17,11 +17,6 @@ export function saveNote(songRow, text, visibility) {
             console.error("No Firebase UID found in storage");
             return;
         }
-        else if (!displayName) {
-            console.error("No Spotify display name found in storage");
-            return;
-        }
-
         const noteObj = { userId, playlistId: state.playlistId, playlistName, songId, songName, text, visibility };
         console.log("Saving note:", noteObj);
 
@@ -34,5 +29,39 @@ export function saveNote(songRow, text, visibility) {
                 console.error("Failed to save note:", response?.error);
             }
         })
+    });
+}
+
+export function deleteNote(songRow) {
+    const songId = getSongIdFromRow(songRow);
+    playlistId = state.playlistId;
+    if (!playlistId || !songId) return;
+
+    chrome.storage.local.get(["firebase_uid"], (result) => {
+        const userId = result.firebase_uid;
+        if (!userId) {
+            console.error("No Firebase UID found in storage");
+            return;
+        }
+
+        console.log("Delete request for:", { userId, playlistId, songId });
+        chrome.runtime.sendMessage({
+            action: "deleteNote",
+            userId,
+            playlistId,
+            songId
+        }, (response) => {
+            if (response?.success) {
+                console.log("Note deleted successfully");
+
+                // Update local cache
+                const cacheKey = `${playlistId}::${songId}`;
+                delete state.noteCache[cacheKey];
+
+                removeCurrentNoteIfAny();
+            } else {
+                console.error("Failed to delete note:", response?.error);
+            }
+        });
     });
 }

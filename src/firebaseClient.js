@@ -25,11 +25,11 @@ export async function loginWithCustomToken(spotifyUserId) {
         if (!token) throw new Error("No token returned");
 
         const userCredential = await signInWithCustomToken(auth, token);
-        console.log("✅ Logged into Firebase with custom token:", userCredential.user.uid);
+        console.log("Logged into Firebase with custom token:", userCredential.user.uid);
 
         return userCredential.user;
     } catch (err) {
-        console.error("❌ Firebase login failed", err);
+        console.error("Firebase login failed", err);
         throw err;
     }
 }
