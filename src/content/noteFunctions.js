@@ -37,31 +37,29 @@ export function deleteNote(songRow) {
     playlistId = state.playlistId;
     if (!playlistId || !songId) return;
 
-    chrome.storage.local.get(["firebase_uid"], (result) => {
-        const userId = result.firebase_uid;
-        if (!userId) {
-            console.error("No Firebase UID found in storage");
-            return;
+    const userId = state.currentUserId;
+    if (!userId) {
+        console.error("No Firebase UID found in storage");
+        return;
+    }
+
+    console.log("Delete request for:", { userId, playlistId, songId });
+    chrome.runtime.sendMessage({
+        action: "deleteNote",
+        userId,
+        playlistId,
+        songId
+    }, (response) => {
+        if (response?.success) {
+            console.log("Note deleted successfully");
+
+            // Update local cache
+            const cacheKey = `${playlistId}::${songId}`;
+            delete state.noteCache[cacheKey];
+
+            removeCurrentNoteIfAny();
+        } else {
+            console.error("Failed to delete note:", response?.error);
         }
-
-        console.log("Delete request for:", { userId, playlistId, songId });
-        chrome.runtime.sendMessage({
-            action: "deleteNote",
-            userId,
-            playlistId,
-            songId
-        }, (response) => {
-            if (response?.success) {
-                console.log("Note deleted successfully");
-
-                // Update local cache
-                const cacheKey = `${playlistId}::${songId}`;
-                delete state.noteCache[cacheKey];
-
-                removeCurrentNoteIfAny();
-            } else {
-                console.error("Failed to delete note:", response?.error);
-            }
-        });
     });
 }

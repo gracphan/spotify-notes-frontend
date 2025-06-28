@@ -6,6 +6,11 @@ import { saveNote } from "./noteFunctions.js";
 import { getCurrentPlaylistId } from "./utils.js";
 console.log("Spotify Notes extension loaded!");
 
+// Get userId of current user
+chrome.storage.local.get(["firebase_uid"], (result) => {
+    state.currentUserId = result.firebase_uid;
+});
+
 // When page loads, get users in playlist
 state.playlistId = getCurrentPlaylistId();
 chrome.runtime.sendMessage(

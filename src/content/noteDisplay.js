@@ -4,71 +4,106 @@ import { state } from "./globals.js";
 import { getSongIdFromRow, getScrollParent, removeCurrentNoteIfAny } from "./utils.js";
 import { deleteNote } from "./noteFunctions.js";
 
-// Creates visible note object
-function createNote(text, displayName, songRow) {
-    const wrapper = document.createElement("div");
-    wrapper.className = "spotify-note-wrapper";
+function createElementWithClass(tag, className) {
+    const el = document.createElement(tag);
+    el.className = className;
+    return el;
+}
 
-    const note = document.createElement("div");
-    note.className = "spotify-note";
+function createActionButton(label, onClick) {
+    const btn = document.createElement("button");
+    btn.textContent = label;
+    btn.addEventListener("click", onClick);
+    return btn;
+}
 
-    // Header container for label and menu
-    const header = document.createElement("div");
-    header.className = "spotify-note-header";
+function buildEditable(text) {
+    const editable = createElementWithClass("div", "spotify-note-text");
+    editable.contentEditable = false;
+    editable.innerText = text || "Click to edit note!";
+    return editable;
+}
 
-    // Display name label (top left)
-    const label = document.createElement("div");
-    label.className = "spotify-note-label"
+function buildHeader({ displayName, isOwner, editable, songRow }) {
+    const label = createElementWithClass("div", "spotify-note-label");
     label.textContent = displayName;
 
-    // Action menu (edit/delete)
-    const actionMenu = document.createElement("div");
-    actionMenu.className = "spotify-note-actions";
+    const actionMenu = createElementWithClass("div", "spotify-note-actions");
     actionMenu.style.display = "none";
 
-    const editBtn = document.createElement("button");
-    editBtn.textContent = "Edit";
+    const editBtn = createActionButton("Edit", () => enterEditMode());
+    const saveBtn = createActionButton("Save", () => saveChanges());
+    const cancelBtn = createActionButton("Cancel", () => cancelEdit());
+    const deleteBtn = createActionButton("Delete", () => deleteNote(songRow));
 
-    const deleteBtn = document.createElement("button");
-    deleteBtn.textContent = "Delete";
+    saveBtn.style.display = "none";
+    cancelBtn.style.display = "none";
     deleteBtn.style.marginLeft = "10px";
 
-    deleteBtn.addEventListener("click", () => {
-        deleteNote(songRow);
-    })
+    let originalText = editable.innerText;
 
-    actionMenu.appendChild(editBtn);
-    actionMenu.appendChild(deleteBtn);
+    function enterEditMode() {
+        editable.contentEditable = true;
+        editable.focus();
 
-    // Dots menu (top right)
-    const menu = document.createElement("div");
-    menu.className = "spotify-note-menu"
+        toggleButtons({ showEdit: false, showSaveCancel: true });
+    }
+
+    function saveChanges() {
+        const newText = editable.innerText.trim();
+        if (newText && newText !== originalText) {
+            saveNote(songRow, newText, "public");
+            originalText = newText;
+        }
+
+        editable.contentEditable = false;
+        toggleButtons({ showEdit: true });
+    }
+
+    function cancelEdit() {
+        editable.innerText = originalText;
+        editable.contentEditable = false;
+        toggleButtons({ showEdit: true });
+    }
+
+    function toggleButtons({ showEdit = false, showSaveCancel = false }) {
+        editBtn.style.display = showEdit ? "inline" : "none";
+        deleteBtn.style.display = showEdit ? "inline" : "none";
+        saveBtn.style.display = showSaveCancel ? "inline" : "none";
+        cancelBtn.style.display = showSaveCancel ? "inline" : "none";
+    }
+
+    actionMenu.append(editBtn, saveBtn, cancelBtn, deleteBtn);
+
+    const menu = createElementWithClass("div", "spotify-note-menu");
     menu.textContent = "⋯";
-
-    // Toggle visibility on menu click
     menu.addEventListener("click", () => {
-        const showActions = actionMenu.style.display === "none";
-        label.style.display = showActions ? "none" : "block";
-        actionMenu.style.display = showActions ? "flex" : "none";
+        const show = actionMenu.style.display === "none";
+        label.style.display = show ? "none" : "block";
+        actionMenu.style.display = show ? "flex" : "none";
     });
 
-    header.appendChild(label);
-    header.appendChild(actionMenu);
-    header.appendChild(menu);
-    note.appendChild(header);
+    const header = createElementWithClass("div", "spotify-note-header");
+    header.append(label)
+    
+    if (isOwner) {
+        header.append(actionMenu, menu);
+    }
+    return header;
+}
 
-    // Editable content
-    const editable = document.createElement("div");
-    editable.className = "spotify-note-text";
-    editable.contentEditable = true;
-    editable.innerText = text || "Click to edit note!";
-    note.appendChild(editable);
+// Create note object
+export function createNote(text, displayName, songRow, isOwner = false) {
+    const wrapper = createElementWithClass("div", "spotify-note-wrapper");
+    const note = createElementWithClass("div", "spotify-note");
 
-    const hoverBridge = document.createElement("div");
-    hoverBridge.className = "spotify-note-hover-bridge";
+    const editable = buildEditable(text);
+    const header = buildHeader({ displayName, isOwner, editable, songRow });
 
-    wrapper.appendChild(note);
-    wrapper.appendChild(hoverBridge);
+    const hoverBridge = createElementWithClass("div", "spotify-note-hover-bridge");
+
+    note.append(header, editable);
+    wrapper.append(note, hoverBridge);
 
     return { wrapper, note, hoverBridge };
 }
@@ -88,7 +123,7 @@ export function showNoteOnHover(songRow) {
     if (cacheKey in state.noteCache) {
         const cached = state.noteCache[cacheKey];
         if (cached && cached.text) {
-            displayNote(songRow, cached.text, cached.displayName);
+            displayNote(songRow, cached.text, cached.displayName, cached.userId);
         }
         return;
     }
@@ -108,14 +143,14 @@ export function showNoteOnHover(songRow) {
             if (response?.success) {
                 state.noteCache[cacheKey] = response.data || null;
                 if (response.data?.text) {
-                    displayNote(songRow, response.data.text, response.data.displayName);
+                    displayNote(songRow, response.data.text, response.data.displayName, response.data.userId);
                 }
             }
         });
     }
 }
 
-function displayNote(row, text, displayName) {
+function displayNote(row, text, displayName, noteOwnerId) {
     // If row already has note currently displayed, reset timer
     if (state.notesMap.has(row)) {
         const { wrapper, hideTimeout } = state.notesMap.get(row);
@@ -127,7 +162,7 @@ function displayNote(row, text, displayName) {
         state.notesMap.delete(row);
     }
 
-    const { wrapper } = createNote(text, displayName, row);
+    const { wrapper } = createNote(text, displayName, row, noteOwnerId);
     document.body.appendChild(wrapper);
 
     positionNoteAboveRow(wrapper, row);
