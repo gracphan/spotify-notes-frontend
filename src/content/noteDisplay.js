@@ -1,8 +1,16 @@
-// Description: Functions to get note to appear on screen
-
 import { state } from "./globals.js";
-import { getSongIdFromRow, getScrollParent, removeCurrentNoteIfAny } from "./utils.js";
+import { getSongIdFromRow, getScrollParent, removeCurrentNoteIfAny, placeCaretAtEnd } from "./utils.js";
 import { deleteNote } from "./noteFunctions.js";
+
+/*
+From main.js: if Ctrl+click, displayNote
+
+displayNote(): parameter for inMenuMode
+
+createNote(): parameter for inMenuMode
+
+inMenuMode means note doesn't disappear with hover and new notes cannot be displayed with showOnHover
+*/
 
 function createElementWithClass(tag, className) {
     const el = document.createElement(tag);
@@ -10,7 +18,7 @@ function createElementWithClass(tag, className) {
     return el;
 }
 
-function createActionButton(label, onClick) {
+function createButton(label, onClick) {
     const btn = document.createElement("button");
     btn.textContent = label;
     btn.addEventListener("click", onClick);
@@ -24,17 +32,17 @@ function buildEditable(text) {
     return editable;
 }
 
-function buildHeader({ displayName, isOwner, editable, songRow }) {
+function buildHeader({ displayName, isOwner, wrapper, editable, songRow, isNew }) {
     const label = createElementWithClass("div", "spotify-note-label");
     label.textContent = displayName;
 
     const actionMenu = createElementWithClass("div", "spotify-note-actions");
     actionMenu.style.display = "none";
 
-    const editBtn = createActionButton("Edit", () => enterEditMode());
-    const saveBtn = createActionButton("Save", () => saveChanges());
-    const cancelBtn = createActionButton("Cancel", () => cancelEdit());
-    const deleteBtn = createActionButton("Delete", () => deleteNote(songRow));
+    const editBtn = createButton("Edit", () => enterEditMode());
+    const saveBtn = createButton("Save", () => saveChanges());
+    const cancelBtn = createButton("Cancel", () => cancelEdit());
+    const deleteBtn = createButton("Delete", () => deleteNote(songRow));
 
     saveBtn.style.display = "none";
     cancelBtn.style.display = "none";
@@ -42,33 +50,44 @@ function buildHeader({ displayName, isOwner, editable, songRow }) {
 
     let originalText = editable.innerText;
 
+    // Shows save/cancel buttons
     function enterEditMode() {
         editable.contentEditable = true;
+        state.inEditMode = true;
+        wrapper.classList.add("editing");
+        label.style.display = "none";
         editable.focus();
 
-        toggleButtons({ showEdit: false, showSaveCancel: true });
+        toggleButtons({ showEditDel: false, showSaveCancel: true });
     }
 
     function saveChanges() {
         const newText = editable.innerText.trim();
-        if (newText && newText !== originalText) {
-            saveNote(songRow, newText, "public");
+        if (newText && newText !== originalText) { // TODO if there is no text
+            saveNote(songRow, newText, "public"); // TODO fix visiblity
             originalText = newText;
         }
 
         editable.contentEditable = false;
+        label.style.display = "block";
+        state.isCreatingNote = false;
         toggleButtons({ showEdit: true });
     }
 
     function cancelEdit() {
         editable.innerText = originalText;
         editable.contentEditable = false;
-        toggleButtons({ showEdit: true });
+        //if (isNew) {
+            //wrapper.remove();
+        //} else {
+            wrapper.classList.remove("editing");
+            toggleButtons({ showEdit: true });
+        //}
     }
 
-    function toggleButtons({ showEdit = false, showSaveCancel = false }) {
-        editBtn.style.display = showEdit ? "inline" : "none";
-        deleteBtn.style.display = showEdit ? "inline" : "none";
+    function toggleButtons({ showEditDel = false, showSaveCancel = false }) {
+        editBtn.style.display = showEditDel ? "inline" : "none";
+        deleteBtn.style.display = showEditDel ? "inline" : "none";
         saveBtn.style.display = showSaveCancel ? "inline" : "none";
         cancelBtn.style.display = showSaveCancel ? "inline" : "none";
     }
@@ -84,21 +103,29 @@ function buildHeader({ displayName, isOwner, editable, songRow }) {
     });
 
     const header = createElementWithClass("div", "spotify-note-header");
-    header.append(label)
-    
+    header.append(label);
+
+    // Only show menu if current user is owner of note
     if (isOwner) {
         header.append(actionMenu, menu);
     }
+    /*
+    if (isNew) {
+        wrapper.classList.add("editing");
+        requestAnimationFrame(() => enterEditMode());
+    }*/
+
     return header;
 }
 
 // Create note object
-export function createNote(text, displayName, songRow, isOwner = false) {
+export function createNote(text, displayName, songRow, isOwner, isNew) {
+
     const wrapper = createElementWithClass("div", "spotify-note-wrapper");
     const note = createElementWithClass("div", "spotify-note");
 
     const editable = buildEditable(text);
-    const header = buildHeader({ displayName, isOwner, editable, songRow });
+    const header = buildHeader({ displayName, isOwner, wrapper, editable, songRow, isNew });
 
     const hoverBridge = createElementWithClass("div", "spotify-note-hover-bridge");
 
@@ -108,18 +135,88 @@ export function createNote(text, displayName, songRow, isOwner = false) {
     return { wrapper, note, hoverBridge };
 }
 
+// Sets up editor to create new note
+export function addNewNote(songRow) {
+    state.isCreatingNote = true;
+    state.currentSongRow = songRow;
+    dispName = state.currentUserDisplayName;
+    userId = state.currentUserId;
+    displayNote(songRow, "", dispName, userId, true);
+}
+
+function displayNote(songRow, text, displayName, noteOwnerId, isNew = false) {
+    // If row already has note currently displayed, reset timer
+    if (state.notesMap.has(songRow)) {
+        const { wrapper, hideTimeout } = state.notesMap.get(songRow);
+        if (document.body.contains(wrapper)) {
+            clearTimeout(hideTimeout);
+            wrapper.style.opacity = "1";
+            return;
+        }
+        state.notesMap.delete(songRow);
+    }
+
+    const isOwner = (noteOwnerId === state.currentUserId);
+    const { wrapper } = createNote(text, displayName, songRow, isOwner, isNew);
+    document.body.appendChild(wrapper);
+
+    positionNoteAboveRow(wrapper, songRow);
+    state.currentNote = wrapper;
+
+    let hideTimeout;
+
+    // Mouse events after note is rendered and visible
+    wrapper.addEventListener("mouseenter", () => {
+        console.log("mouse entered");
+        clearTimeout(hideTimeout);
+        state.isHoveringNote = true;
+    });
+
+    wrapper.addEventListener("mouseleave", () => {
+        console.log("mouse left");
+        if (wrapper.classList.contains("editing")) return;
+        state.isHoveringNote = false;
+        clearTimeout(hideTimeout);
+        hideTimeout = setTimeout(() => {
+            hideNote(songRow);
+        }, 300);
+        if (state.notesMap.has(songRow)) {
+            state.notesMap.get(songRow).hideTimeout = hideTimeout;
+        }
+    });
+
+    requestAnimationFrame(() => {
+        wrapper.style.opacity = "1";
+    });
+
+    // Positions note as user scrolls
+    const scrollParent = getScrollParent(songRow);
+    if (scrollParent && !scrollParent.dataset._noteScrollListenerAttached) {
+        scrollParent.addEventListener("scroll", () => {
+            if (state.currentSongRow && state.currentNote) {
+                positionNoteAboveRow(state.currentNote, state.currentSongRow);
+            }
+        });
+        scrollParent.dataset._noteScrollListenerAttached = "true";
+    }
+    state.notesMap.set(songRow, { wrapper, hideTimeout });
+}
+
 // Show note for a given song row
 export function showNoteOnHover(songRow) {
+    if (state.isCreatingNote) return;
+    console.log("hover triggered", songRow);
     if (state.isHoveringNote) return; // if already hovering over note, don't need to run
     removeCurrentNoteIfAny();
 
-    currentSongRow = songRow;
+    state.currentSongRow = songRow;
 
     const songId = getSongIdFromRow(songRow);
     if (!state.playlistId || !songId) return;
 
     const cacheKey = `${state.playlistId}::${songId}`;
 
+    // Check if songRow has note already in cache
     if (cacheKey in state.noteCache) {
         const cached = state.noteCache[cacheKey];
         if (cached && cached.text) {
@@ -150,61 +247,9 @@ export function showNoteOnHover(songRow) {
     }
 }
 
-function displayNote(row, text, displayName, noteOwnerId) {
-    // If row already has note currently displayed, reset timer
-    if (state.notesMap.has(row)) {
-        const { wrapper, hideTimeout } = state.notesMap.get(row);
-        if (document.body.contains(wrapper)) {
-            clearTimeout(hideTimeout);
-            wrapper.style.opacity = "1";
-            return;
-        }
-        state.notesMap.delete(row);
-    }
-
-    const { wrapper } = createNote(text, displayName, row, noteOwnerId);
-    document.body.appendChild(wrapper);
-
-    positionNoteAboveRow(wrapper, row);
-    state.currentNote = wrapper;
-
-    requestAnimationFrame(() => {
-        wrapper.style.opacity = "1";
-    });
-
-    let hideTimeout;
-
-    wrapper.addEventListener("mouseenter", () => {
-        clearTimeout(hideTimeout);
-        state.isHoveringNote = true;
-    });
-
-    wrapper.addEventListener("mouseleave", () => {
-        state.isHoveringNote = false;
-        hideTimeout = setTimeout(() => {
-            hideNote(row);
-        }, 300);
-        clearTimeout(hideTimeout);
-        if (state.notesMap.has(row)) {
-            state.notesMap.get(row).hideTimeout = hideTimeout;
-        }
-    });
-
-    const scrollParent = getScrollParent(row);
-    if (scrollParent && !scrollParent.dataset._noteScrollListenerAttached) {
-        scrollParent.addEventListener("scroll", () => {
-            if (state.currentSongRow && state.currentNote) {
-                positionNoteAboveRow(state.currentNote, state.currentSongRow);
-            }
-        });
-        scrollParent.dataset._noteScrollListenerAttached = "true";
-    }
-
-    state.notesMap.set(row, { wrapper, hideTimeout });
-}
-
 // Hide note for a given song row
 export function hideNote(songRow) {
+    console.log("hideNote called");
     if (!state.notesMap.has(songRow)) return;
 
     const { wrapper } = state.notesMap.get(songRow);
@@ -219,7 +264,7 @@ export function hideNote(songRow) {
         state.isHoveringNote = false;
     }, 300);
 
-    // Store hideTimeout so it can be cleared if note is shown again quickly
+    // Store hideTimeout in map
     state.notesMap.get(songRow).hideTimeout = hideTimeout;
 }
 

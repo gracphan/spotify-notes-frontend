@@ -3,7 +3,7 @@
     z-index: 1000;
     pointer-events: auto;
     opacity: 0;
-    max-width: 550px;
+    max-width: 30ch;
 }
 
 .spotify-note {
@@ -14,7 +14,11 @@
     border-radius: 6px;
     word-wrap: break-word;
     transition: opacity 0.2s ease-in-out;
-    display: block;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    max-width: 100%;
+
 }
 
 .spotify-note-header {
@@ -57,12 +61,19 @@
 }
 
 .spotify-note-text {
+    display: block;
     outline: none;
-    white-space: pre-wrap;
+    overflow-wrap: break-word;
     min-height: 40px;
     cursor: text;
     font-size: 14px;
     text-align: start;
+    width: 100%;
+    background: red;
+}
+
+.spotify-note-wrapper.editing {
+    width: 30ch;
 }
 
 .spotify-note-editor {
@@ -78,7 +89,8 @@
 }
 
 .spotify-note-hover-bridge {
+    pointer-events: auto;
     height: 20px;
     width: 100%;
-    background: transparent;
+    background: pink;
 }

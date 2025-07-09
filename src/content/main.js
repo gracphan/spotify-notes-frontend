@@ -1,14 +1,15 @@
 // import eventlisteners noteDisplay
 
 import { state } from "./globals.js";
-import { showNoteOnHover, hideNote, positionNoteAboveRow } from "./noteDisplay.js";
+import { showNoteOnHover, addNewNote, hideNote, positionNoteAboveRow } from "./noteDisplay.js";
 import { saveNote } from "./noteFunctions.js";
 import { getCurrentPlaylistId } from "./utils.js";
 console.log("Spotify Notes extension loaded!");
 
-// Get userId of current user
-chrome.storage.local.get(["firebase_uid"], (result) => {
+// Get userId and displayName of current user
+chrome.storage.local.get(["firebase_uid", "spotify_display_name"], (result) => {
     state.currentUserId = result.firebase_uid;
+    state.currentUserDisplayName = result.spotify_display_name;
 });
 
 // When page loads, get users in playlist
@@ -27,14 +28,17 @@ chrome.runtime.sendMessage(
     }
 )
 
-// Click to show note editor
+// Ctrl + click to show note editor
 document.addEventListener('click', (event) => {
     if (!event.ctrlKey) return;
 
     const songRow = event.target.closest('div[data-testid="tracklist-row"]');
     if (!songRow) return;
 
-    showNoteEditor(songRow, event.pageX, event.pageY);
+    addNewNote(songRow);
+
+    // newNote flag = true
+    // createNote with flag. If flag is true, pressing cancel button removes note. saveNote just saves like normal
 });
 
 // For the public/private buttons on editor
@@ -131,15 +135,24 @@ document.addEventListener("mouseout", (event) => {
     if (!(event.target instanceof Element)) return;
 
     const from = event.target.closest('div[data-testid="tracklist-row"]');
-    const to = event.relatedTarget instanceof Element
-        ? event.relatedTarget.closest('div[data-testid="tracklist-row"]')
-        : null;
+    const toElement = event.relatedTarget;
 
-    if (from && from !== to) {
+    if (from && toElement) {
+        // Don't hide if moving into a note or hover bridge
+        if (
+            toElement.closest('.spotify-note-wrapper') ||
+            toElement.closest('.spotify-note-hover-bridge')
+        ) {
+            return;
+        }
+    }
+
+    if (from) {
         delete from.dataset._noteHovered;
         hideNote(from);
     }
 });
+
 
 // So note stays attached to song when scrolling
 window.addEventListener("scroll", () => {
