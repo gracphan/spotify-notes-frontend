@@ -4,6 +4,7 @@
     pointer-events: auto;
     opacity: 0;
     max-width: 30ch;
+    min-width: 10ch;
 }
 
 .spotify-note {
@@ -25,14 +26,13 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 4px;
-    gap: 10px;
+    margin-bottom: 8px;
+    height: 20px;
 }
 
 .spotify-note-label {
     font-weight: bold;
     font-size: 14px;
-    margin-bottom: 4px;
 }
 
 .spotify-note-menu {
@@ -42,7 +42,12 @@
 }
 
 .spotify-note-actions {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    align-items: center;
     display: flex;
+    justify-content: space-between;
     gap: 8px;
 }
 
@@ -60,6 +65,14 @@
     background-color: #626262;
 }
 
+.spotify-note-visibility-icon {
+    cursor: pointer;
+    font-size: 16px;
+    margin-left: auto;
+    margin-right: 4px;
+    align-self: center;
+}
+
 .spotify-note-text {
     display: block;
     outline: none;
@@ -69,28 +82,14 @@
     font-size: 14px;
     text-align: start;
     width: 100%;
-    background: red;
 }
 
 .spotify-note-wrapper.editing {
     width: 30ch;
 }
 
-.spotify-note-editor {
-    position: absolute;
-    background: #222;
-    color: white;
-    padding: 10px;
-    border-radius: 8px;
-    z-index: 1100;
-    width: 280px;
-    box-shadow: 0 0 8px rgba(0, 0, 0, 0.7);
-    font-family: Arial, sans-serif;
-}
-
 .spotify-note-hover-bridge {
     pointer-events: auto;
     height: 20px;
     width: 100%;
-    background: pink;
 }

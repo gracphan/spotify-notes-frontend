@@ -3,7 +3,6 @@
 import { state } from "./globals.js";
 import { getCurrentPlaylistName, getSongIdFromRow, getSongNameFromRow, removeCurrentNoteIfAny } from "./utils.js";
 
-// TODO: should only attach display name of current user to note
 export function saveNote(songRow, text, visibility) {
     const playlistName = getCurrentPlaylistName();
     const songId = getSongIdFromRow(songRow);
@@ -24,7 +23,7 @@ export function saveNote(songRow, text, visibility) {
             if (response?.success) {
                 console.log("Note saved!");
                 // Update cache
-                state.noteCache[`${state.playlistId}::${songId}`] = { displayName, text, visibility };
+                state.noteCache[`${state.playlistId}::${songId}`] = { displayName, text, visibility, userId };
             } else {
                 console.error("Failed to save note:", response?.error);
             }
