@@ -1,29 +1,6 @@
 import { state } from "./globals.js";
-import { getSongIdFromRow, getScrollParent, removeCurrentNoteIfAny, createLockIcon } from "./utils.js";
+import { createElementWithClass, createButton, getSongIdFromRow, getScrollParent, removeCurrentNoteIfAny, createLockIcon } from "./utils.js";
 import { saveNote, deleteNote } from "./noteFunctions.js";
-
-/*
-From main.js: if Ctrl+click, displayNote
-
-displayNote(): parameter for inMenuMode
-
-createNote(): parameter for inMenuMode
-
-inMenuMode means note doesn't disappear with hover and new notes cannot be displayed with showOnHover
-*/
-
-function createElementWithClass(tag, className) {
-    const el = document.createElement(tag);
-    el.className = className;
-    return el;
-}
-
-function createButton(label, onClick) {
-    const btn = document.createElement("button");
-    btn.textContent = label;
-    btn.addEventListener("click", onClick);
-    return btn;
-}
 
 function buildEditable(text) {
     const editable = createElementWithClass("div", "spotify-note-text");

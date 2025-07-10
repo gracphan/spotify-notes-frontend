@@ -65,3 +65,16 @@ export function createLockIcon(isPublic) {
     svg.appendChild(path);
     return svg;
 }
+
+export function createElementWithClass(tag, className) {
+    const el = document.createElement(tag);
+    el.className = className;
+    return el;
+}
+
+export function createButton(label, onClick) {
+    const btn = document.createElement("button");
+    btn.textContent = label;
+    btn.addEventListener("click", onClick);
+    return btn;
+}
