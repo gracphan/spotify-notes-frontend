@@ -2,19 +2,22 @@
     position: absolute;
     z-index: 1000;
     background: pink;
-    flex-direction: row;
+    display: flex;
+    flex-direction: row !important;
+    align-items: flex-start;
 }
 
 .spotify-note-wrapper {
+    position: static;
+    display: flex;
     pointer-events: auto;
     flex-direction: column;
-    opacity: 0;
+    opacity: 1;
     max-width: 30ch;
     min-width: 10ch;
 }
 
 .spotify-note {
-    position: relative;
     background: rgb(66, 66, 66);
     padding: 8px;
     color: white;
@@ -25,7 +28,6 @@
     flex-direction: column;
     align-items: flex-start;
     max-width: 100%;
-    z-index: 1001;
 }
 
 .spotify-note-header {
@@ -98,13 +100,16 @@
     pointer-events: auto;
     height: 20px;
     width: 100%;
+    background: purple;
 }
 
 .arrow-container {
+    height: 100%;
     pointer-events: auto;
+    display: flex;
     flex-direction: column;
     gap: 10px;
-    background: green;
+    background: teal;
 }
 
 .arrow-icon {

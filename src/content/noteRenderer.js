@@ -161,11 +161,11 @@ export function positionNoteAboveRow(megaWrapper, row) {
 
     // Temporarily show note invisibly to get height
     megaWrapper.style.visibility = "hidden";
-    megaWrapper.style.display = "block";
+    megaWrapper.style.display = "flex";
 
     const megaWrapperHeight = megaWrapper.offsetHeight;
     megaWrapper.style.left = `${rect.left + window.scrollX + 20}px`;
-    megaWrapper.style.top = `${rect.top + window.scrollY - megaWrapperHeight + 10}px`;
+    megaWrapper.style.top = `${rect.top + window.scrollY - megaWrapperHeight - 40}px`;
 
     megaWrapper.style.visibility = "";
 }

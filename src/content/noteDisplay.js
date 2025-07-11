@@ -112,11 +112,15 @@ export function showNoteOnHover(songRow) {
     const cacheKey = `${state.playlistId}::${songId}`;
 
     // Check if songRow has note already in cache
-    if (cacheKey in state.noteCache) {
-        const cached = state.noteCache[cacheKey];
-        if (cached && cached.text) {
-            displayNote(songRow, cached.text, cached.displayName, cached.userId, false, cached.visibility);
-        }
+    if (cacheKey in state.noteCache && state.noteCache[cacheKey].length > 0) {
+        const notes = state.noteCache[cacheKey];
+
+        let entry = state.notesMap.get(songRow);
+        let activeIndex = entry?.activeIndex ?? 0;
+        activeIndex = Math.min(activeIndex, notes.length - 1); // to avoid out of bounds
+
+        const cachedNote = notes[activeIndex];
+        displayNote(songRow, cachedNote.text, cachedNote.displayName, cachedNote.userId, isNew = false, cachedNote.visibility);
         return;
     }
 
@@ -132,13 +136,24 @@ export function showNoteOnHover(songRow) {
             playlistId: state.playlistId,
             songId
         }, (response) => {
-            if (!state.noteCache[cacheKey]) {
-                state.noteCache[cacheKey] = [];
-            }
-
             if (response?.success && response.data?.text) {
-                state.noteCache[cacheKey].push(response.data);
-                displayNote(songRow, response.data.text, response.data.displayName, response.data.userId, false, response.data.visibility);
+                if (!state.noteCache[cacheKey]) {
+                    state.noteCache[cacheKey] = [];
+                }
+
+                // Avoid adding duplicate notes
+                const existing = state.noteCache[cacheKey].some(
+                    note => note.userId === response.data.userId
+                );
+                if (!existing) {
+                    state.noteCache[cacheKey].push(response.data);
+
+                    const notes = state.noteCache[cacheKey];
+                    const activeIndex = notes.length - 1;
+                    const noteData = notes[activeIndex];
+
+                    displayNote(songRow, noteData.text, noteData.displayName, noteData.userId, false, noteData.visibility);
+                }
             }
         });
     }
@@ -153,7 +168,7 @@ export function hideNote(songRow) {
 
     megaWrapper.style.opacity = "0";
 
-    // Remove note after fade-out
+    // Remove megaWrapper after fade-out
     const hideTimeout = setTimeout(() => {
         megaWrapper.remove();
         state.notesMap.delete(songRow);

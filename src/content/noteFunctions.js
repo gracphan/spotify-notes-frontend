@@ -31,6 +31,7 @@ export function saveNote(songRow, text, visibility) {
                     state.noteCache[cacheKey] = [];
                 }
 
+                // TODO
                 // Check if user already has a note, and update it if so
                 const existingIndex = state.noteCache[cacheKey].findIndex(note => note.userId === userId);
                 if (existingIndex !== -1) {
