@@ -1,8 +1,8 @@
 // import eventlisteners noteDisplay
 
 import { state } from "./globals.js";
-import { showNoteOnHover, addNewNote, hideNote, positionNoteAboveRow } from "./noteDisplay.js";
-import { saveNote } from "./noteFunctions.js";
+import { showNoteOnHover, addNewNote, hideNote } from "./noteDisplay.js";
+import { positionNoteAboveRow } from "./noteRenderer.js";
 import { getCurrentPlaylistId } from "./utils.js";
 console.log("Spotify Notes extension loaded!");
 

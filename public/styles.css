@@ -1,7 +1,13 @@
-.spotify-note-wrapper {
+.spotify-note-mega-wrapper {
     position: absolute;
     z-index: 1000;
+    background: pink;
+    flex-direction: row;
+}
+
+.spotify-note-wrapper {
     pointer-events: auto;
+    flex-direction: column;
     opacity: 0;
     max-width: 30ch;
     min-width: 10ch;
@@ -19,7 +25,7 @@
     flex-direction: column;
     align-items: flex-start;
     max-width: 100%;
-
+    z-index: 1001;
 }
 
 .spotify-note-header {
@@ -92,4 +98,19 @@
     pointer-events: auto;
     height: 20px;
     width: 100%;
+}
+
+.arrow-container {
+    pointer-events: auto;
+    flex-direction: column;
+    gap: 10px;
+    background: green;
+}
+
+.arrow-icon {
+    cursor: pointer;
+    font-size: 16px;
+    margin-left: auto;
+    margin-right: 4px;
+    align-self: center;
 }

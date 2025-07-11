@@ -23,7 +23,22 @@ export function saveNote(songRow, text, visibility) {
             if (response?.success) {
                 console.log("Note saved!");
                 // Update cache
-                state.noteCache[`${state.playlistId}::${songId}`] = { displayName, text, visibility, userId };
+                const cacheKey = `${state.playlistId}::${songId}`;
+                const newNote = { displayName, text, visibility, userId };
+
+                // If cache does not have array for song, create
+                if (!state.noteCache[cacheKey]) {
+                    state.noteCache[cacheKey] = [];
+                }
+
+                // Check if user already has a note, and update it if so
+                const existingIndex = state.noteCache[cacheKey].findIndex(note => note.userId === userId);
+                if (existingIndex !== -1) {
+                    state.noteCache[cacheKey][existingIndex] = newNote;
+                } else {
+                    state.noteCache[cacheKey].push(newNote);
+                }
+
             } else {
                 console.error("Failed to save note:", response?.error);
             }
@@ -52,9 +67,16 @@ export function deleteNote(songRow) {
         if (response?.success) {
             console.log("Note deleted successfully");
 
-            // Update local cache
-            const cacheKey = `${playlistId}::${songId}`;
-            delete state.noteCache[cacheKey];
+            const notes = state.noteCache[cacheKey];
+            if (Array.isArray(notes)) {
+                // Remove deleted note
+                state.noteCache[cacheKey] = notes.filter(note => note.userId !== userId);
+
+                // If no notes are left, delete key
+                if (state.noteCache[cacheKey].length === 0) {
+                    delete state.noteCache[cacheKey];
+                }
+            }
 
             removeCurrentNoteIfAny();
         } else {
