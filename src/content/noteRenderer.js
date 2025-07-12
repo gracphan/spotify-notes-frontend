@@ -1,6 +1,18 @@
 import { state } from "./globals.js";
-import { createElementWithClass, createButton, createLockIcon } from "./utils.js";
+import { createElementWithClass, createButton, createLockIcon, createArrowContainer } from "./utils.js";
 import { saveNote, deleteNote } from "./noteFunctions.js";
+import { hideNote } from "./noteDisplay.js";
+
+export function buildMegaWrapper(songRow) {
+    const megaWrapper = createElementWithClass("div", "spotify-note-mega-wrapper");
+    const arrowContainer = createArrowContainer(songRow);
+    megaWrapper.appendChild(arrowContainer);
+
+    arrowContainer.addEventListener("mouseenter", () => onNoteMouseEnter(songRow));
+    arrowContainer.addEventListener("mouseleave", () => onNoteMouseLeave(songRow));
+
+    return megaWrapper;
+}
 
 function buildHeader({ displayName, isOwner, wrapper, editable, songRow, isNew, isPublic }) {
     const label = createElementWithClass("div", "spotify-note-label");
@@ -151,7 +163,8 @@ export function createNote(text, displayName, songRow, isOwner, isNew, isPublic)
     note.append(header, editable);
     wrapper.append(note, hoverBridge);
 
-    // TODO: multiple notes, noteList
+    wrapper.addEventListener("mouseenter", () => onNoteMouseEnter(songRow));
+    wrapper.addEventListener("mouseleave", () => onNoteMouseLeave(songRow));
 
     return { wrapper, note, hoverBridge };
 }
@@ -168,4 +181,25 @@ export function positionNoteAboveRow(megaWrapper, row) {
     megaWrapper.style.top = `${rect.top + window.scrollY - megaWrapperHeight - 40}px`;
 
     megaWrapper.style.visibility = "";
+}
+
+function onNoteMouseEnter(songRow) {
+    state.isHoveringNote = true;
+
+    const entry = state.notesMap.get(songRow);
+    if (entry) clearTimeout(entry.hideTimeout);
+}
+
+function onNoteMouseLeave(songRow) {
+    state.isHoveringNote = false;
+
+    const entry = state.notesMap.get(songRow);
+    if (!entry) return;
+
+    clearTimeout(entry.hideTimeout);
+    entry.hideTimeout = setTimeout(() => {
+        if (!state.inEditMode && !state.isCreatingNote) {
+            hideNote(songRow); // triggers fading
+        }
+    }, 300);
 }

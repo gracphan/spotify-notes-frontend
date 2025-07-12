@@ -40,11 +40,11 @@ document.addEventListener('click', (event) => {
     // newNote flag = true
     // createNote with flag. If flag is true, pressing cancel button removes note. saveNote just saves like normal
 });
-
+/*
 // ------- EVENT LISTENERS -------
 // When mouse hovers over a song
 document.addEventListener("mouseover", (event) => {
-    // Skip if not an Element (safety check)
+    // Skip if not an element
     if (!(event.target instanceof Element)) return;
 
     // Find the nearest song row container from the hovered element
@@ -56,34 +56,62 @@ document.addEventListener("mouseover", (event) => {
     songRow.dataset._noteHovered = "true";
 
     showNoteOnHover(songRow);
-});
+});*/
+let lastHoveredRow = null;
 
-document.addEventListener("mouseout", (event) => {
-    if (!(event.target instanceof Element)) return;
+document.addEventListener("mouseenter", (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
 
-    const from = event.target.closest('div[data-testid="tracklist-row"]');
+    const songRow = target.closest('div[data-testid="tracklist-row"]');
+    if (!songRow || target !== songRow) return;
+
+    if (lastHoveredRow === songRow) return;
+    lastHoveredRow = songRow;
+
+    showNoteOnHover(songRow);
+}, true);
+
+document.addEventListener("mouseleave", (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+
+    const songRow = target.closest('div[data-testid="tracklist-row"]');
+    if (!songRow || target !== songRow) return;
+
     const toElement = event.relatedTarget;
 
-    if (from && toElement) {
-        // Don't hide if moving into a note or hover bridge
-        if (toElement.closest('.spotify-note-wrapper') || toElement.closest('.spotify-note-hover-bridge')) {
-            return;
-        }
+    if (
+        toElement instanceof Element &&
+        (
+            toElement.closest(".spotify-note-wrapper") ||
+            toElement.closest(".spotify-note-hover-bridge") ||
+            toElement.closest(".arrow-container")
+        )
+    ) {
+        return;
     }
 
-    if (from) {
-        delete from.dataset._noteHovered;
-        hideNote(from);
+    delete songRow.dataset._noteHovered;
+    hideNote(songRow);
+
+    if (lastHoveredRow === songRow) {
+        lastHoveredRow = null;
     }
-});
+}, true);
 
 
+/*
 // So note stays attached to song when scrolling
 window.addEventListener("scroll", () => {
-    if (!state.currentNote) return;
-    positionNoteAboveRow(currentNoteWrapper, currentNoteRow);
-}, { passive: true });
+    if (!state.currentSongRow || !state.currentNote) return;
 
+    const entry = state.notesMap.get(state.currentSongRow);
+    if (!entry || !entry.megaWrapper) return;
+
+    positionNoteAboveRow(entry.megaWrapper, state.currentSongRow);
+}, { passive: true });
+*/
 
 
 // MutationObserver to keep script active after Spotify updates the page

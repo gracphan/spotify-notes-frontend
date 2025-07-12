@@ -1,6 +1,6 @@
 import { state } from "./globals.js";
-import { createElementWithClass, getSongIdFromRow, getScrollParent, removeCurrentNoteIfAny, createArrowContainer } from "./utils.js";
-import { createNote, positionNoteAboveRow } from "./noteRenderer.js";
+import { getSongIdFromRow, getScrollParent, removeCurrentNoteIfAny } from "./utils.js";
+import { buildMegaWrapper, createNote, positionNoteAboveRow } from "./noteRenderer.js";
 
 // Sets up editor to create new note
 export function addNewNote(songRow) {
@@ -12,6 +12,7 @@ export function addNewNote(songRow) {
 }
 
 function displayNote(songRow, text, displayName, noteOwnerId, isNew, visibility) {
+    console.log("displaying note");
     const isOwner = (noteOwnerId === state.currentUserId);
     const isPublic = (visibility === "public");
 
@@ -26,9 +27,7 @@ function displayNote(songRow, text, displayName, noteOwnerId, isNew, visibility)
         activeIndex = entry.activeIndex;
         hideTimeout = entry.hideTimeout;
     } else {
-        megaWrapper = createElementWithClass("div", "spotify-note-mega-wrapper");
-        const arrowContainer = createArrowContainer(songRow);
-        megaWrapper.appendChild(arrowContainer);
+        megaWrapper = buildMegaWrapper(songRow);
         noteWrappers = [];
         activeIndex = 0;
 
@@ -36,20 +35,6 @@ function displayNote(songRow, text, displayName, noteOwnerId, isNew, visibility)
         positionNoteAboveRow(megaWrapper, songRow);
 
         state.notesMap.set(songRow, { megaWrapper, noteWrappers, activeIndex, hideTimeout: null });
-
-        arrowContainer.addEventListener("mouseenter", () => {
-            clearTimeout(hideTimeout);
-            state.isHoveringNote = true;
-        });
-
-        arrowContainer.addEventListener("mouseleave", () => {
-            if (state.inEditMode) return;
-            state.isHoveringNote = false;
-            clearTimeout(hideTimeout);
-            hideTimeout = setTimeout(() => {
-                hideNote(songRow);
-            }, 1000);
-        });
     }
 
     // Create note wrapper
@@ -67,21 +52,6 @@ function displayNote(songRow, text, displayName, noteOwnerId, isNew, visibility)
     // Update state
     state.notesMap.get(songRow).activeIndex = noteWrappers.length - 1;
     state.currentNote = wrapper;
-
-    // Mouse events after note is rendered and visible
-    wrapper.addEventListener("mouseenter", () => {
-        clearTimeout(hideTimeout);
-        state.isHoveringNote = true;
-    });
-
-    wrapper.addEventListener("mouseleave", () => {
-        if (state.inEditMode) return;
-        state.isHoveringNote = false;
-        clearTimeout(hideTimeout);
-        hideTimeout = setTimeout(() => {
-            hideNote(songRow);
-        }, 1000);
-    });
 
     requestAnimationFrame(() => {
         wrapper.style.opacity = "1";
@@ -101,6 +71,7 @@ function displayNote(songRow, text, displayName, noteOwnerId, isNew, visibility)
 
 // Show note for a given song row
 export function showNoteOnHover(songRow) {
+    console.log("showing note on hover");
     if (state.isCreatingNote || state.isHoveringNote) return;
     removeCurrentNoteIfAny();
 
@@ -177,9 +148,7 @@ export function hideNote(songRow) {
         if (state.currentNote === activeNote) {
             state.currentNote = null;
         }
-        state.isHoveringNote = false;
     }, 1000);
 
-    // Store hideTimeout in map
     entry.hideTimeout = hideTimeout;
 }

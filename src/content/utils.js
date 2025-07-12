@@ -48,10 +48,21 @@ export function createButton(label, onClick) {
     return btn;
 }
 
+// For repositioning the note. Removes wrapper
 export function removeCurrentNoteIfAny() {
-    if (state.currentNote && document.body.contains(state.currentNote)) {
-        state.currentNote.remove();
+    console.log("removing note");
+    const songRow = state.currentSongRow;
+    if (!songRow) return;
+    const entry = state.notesMap.get(songRow);
+    if (!entry) return;
+
+    if (entry.hideTimeout) clearTimeout(entry.hideTimeout);
+
+    if (entry.megaWrapper && document.body.contains(entry.megaWrapper)) {
+        entry.megaWrapper.remove();
     }
+
+    state.notesMap.delete(songRow);
     state.currentNote = null;
     state.isHoveringNote = false;
 }
@@ -137,3 +148,8 @@ function updateActiveNote(entry) {
 
     state.currentNote = entry.noteWrappers[entry.activeIndex];
 }
+
+/*
+    User leaves both: isHoveringNote = false. Set to false immediately
+    Note/arrow container fades away with hideNote. while fading, can move onto new note
+*/

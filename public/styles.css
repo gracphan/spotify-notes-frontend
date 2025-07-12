@@ -3,8 +3,10 @@
     z-index: 1000;
     background: pink;
     display: flex;
-    flex-direction: row !important;
+    flex-direction: row;
     align-items: flex-start;
+    opacity: 1;
+    transition: opacity 0.3s ease-in-out;
 }
 
 .spotify-note-wrapper {
@@ -12,7 +14,6 @@
     display: flex;
     pointer-events: auto;
     flex-direction: column;
-    opacity: 1;
     max-width: 30ch;
     min-width: 10ch;
 }
