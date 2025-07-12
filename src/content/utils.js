@@ -53,13 +53,13 @@ export function removeCurrentNoteIfAny() {
     console.log("removing note");
     const songRow = state.currentSongRow;
     if (!songRow) return;
-    const entry = state.notesMap.get(songRow);
-    if (!entry) return;
+    const mapEntry = state.notesMap.get(songRow);
+    if (!mapEntry) return;
 
-    if (entry.hideTimeout) clearTimeout(entry.hideTimeout);
+    if (mapEntry.hideTimeout) clearTimeout(mapEntry.hideTimeout);
 
-    if (entry.megaWrapper && document.body.contains(entry.megaWrapper)) {
-        entry.megaWrapper.remove();
+    if (mapEntry.megaWrapper && document.body.contains(mapEntry.megaWrapper)) {
+        mapEntry.megaWrapper.remove();
     }
 
     state.notesMap.delete(songRow);
@@ -123,30 +123,25 @@ export function createArrowContainer(songRow) {
     arrowContainer.append(upArrow, downArrow);
 
     upArrow.addEventListener("click", () => {
-        const entry = state.notesMap.get(songRow);
-        if (!entry) return;
+        const mapEntry = state.notesMap.get(songRow);
+        if (!mapEntry) return;
 
-        entry.activeIndex = (entry.activeIndex - 1 + entry.noteWrappers.length) % entry.noteWrappers.length;
-        updateActiveNote(entry);
-    });
+        const songId = getSongIdFromRow(songRow);
+        if (!state.playlistId || !songId) return;
 
-    downArrow.addEventListener("click", () => {
-        const entry = state.notesMap.get(songRow);
-        if (!entry) return;
+        const cacheKey = `${state.playlistId}::${songId}`;
+        const cacheEntry = state.noteCache[cacheKey];
+        if (!cacheEntry) return;
+        const { notesForSong } = cacheEntry;
 
-        entry.activeIndex = (entry.activeIndex + 1) % entry.noteWrappers.length;
-        updateActiveNote(entry);
+        const nextIndex = (cacheEntry.activeIndex + 1) % notesForSong.length;
+        cache.activeIndex = nextIndex;
+        const nextNote = notesForSong[nextIndex];
+
+        displayNote(songRow, nextNote.text, nextNote.displayName, nextNote.serId, isNew = false, nextNote.visibility);
     });
 
     return arrowContainer;
-}
-
-function updateActiveNote(entry) {
-    entry.noteWrappers.forEach((wrapper, i) => {
-        wrapper.style.display = (i === entry.activeIndex) ? "block" : "none";
-    });
-
-    state.currentNote = entry.noteWrappers[entry.activeIndex];
 }
 
 /*

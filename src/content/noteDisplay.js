@@ -12,49 +12,41 @@ export function addNewNote(songRow) {
 }
 
 function displayNote(songRow, text, displayName, noteOwnerId, isNew, visibility) {
-    console.log("displaying note");
+    console.log("displaying note")
     const isOwner = (noteOwnerId === state.currentUserId);
     const isPublic = (visibility === "public");
 
     // Find or create megaWrapper
-    let entry = state.notesMap.get(songRow);
-    let megaWrapper, noteWrappers, activeIndex, hideTimeout;
+    let mapEntry = state.notesMap.get(songRow);
+    let megaWrapper;
+    let hideTimeout = null;
 
     // If megaWrapper for that songRow exists
-    if (entry && entry.megaWrapper) {
-        megaWrapper = entry.megaWrapper;
-        noteWrappers = entry.noteWrappers;
-        activeIndex = entry.activeIndex;
-        hideTimeout = entry.hideTimeout;
+    if (mapEntry && mapEntry.megaWrapper) {
+        megaWrapper = mapEntry.megaWrapper;
+        hideTimeout = mapEntry.hideTimeout;
+
+        // Remove previous activeNote if exists
+        if (mapEntry.activeNote) {
+            megaWrapper.removeChild(mapEntry.activeNote);
+            mapEntry.activeNote = null;
+        }
     } else {
         megaWrapper = buildMegaWrapper(songRow);
-        noteWrappers = [];
-        activeIndex = 0;
 
         document.body.appendChild(megaWrapper);
         positionNoteAboveRow(megaWrapper, songRow);
-
-        state.notesMap.set(songRow, { megaWrapper, noteWrappers, activeIndex, hideTimeout: null });
     }
 
     // Create note wrapper
-    const { wrapper } = createNote(text, displayName, songRow, isOwner, isNew, isPublic);
-    wrapper.style.display = "none";
-    megaWrapper.appendChild(wrapper);
-    noteWrappers.push(wrapper);
+    const { noteWrapper } = createNote(text, displayName, songRow, isOwner, isNew, isPublic);
+    megaWrapper.appendChild(noteWrapper);
 
-    // Hide all other notes
-    noteWrappers.forEach(w => w.style.display = "none");
-
-    // Show the new one
-    wrapper.style.display = "block";
-
-    // Update state
-    state.notesMap.get(songRow).activeIndex = noteWrappers.length - 1;
-    state.currentNote = wrapper;
+    noteWrapper.style.display = "block";
+    state.currentNote = noteWrapper;
 
     requestAnimationFrame(() => {
-        wrapper.style.opacity = "1";
+        noteWrapper.style.opacity = "1";
     });
 
     // Positions note as user scrolls
@@ -67,6 +59,10 @@ function displayNote(songRow, text, displayName, noteOwnerId, isNew, visibility)
         });
         scrollParent.dataset._noteScrollListenerAttached = "true";
     }
+
+    // Update state
+    state.notesMap.set(songRow, { megaWrapper, activeNote: noteWrapper, hideTimeout });
+    state.currentNote = noteWrapper;
 }
 
 // Show note for a given song row
@@ -83,15 +79,11 @@ export function showNoteOnHover(songRow) {
     const cacheKey = `${state.playlistId}::${songId}`;
 
     // Check if songRow has note already in cache
-    if (cacheKey in state.noteCache && state.noteCache[cacheKey].length > 0) {
-        const notes = state.noteCache[cacheKey];
+    if (cacheKey in state.noteCache && state.noteCache[cacheKey].notesForSong.length > 0) {
+        const { notesForSong, activeIndex } = state.noteCache[cacheKey];
+        const activeNote = notesForSong[activeIndex];
 
-        let entry = state.notesMap.get(songRow);
-        let activeIndex = entry?.activeIndex ?? 0;
-        activeIndex = Math.min(activeIndex, notes.length - 1); // to avoid out of bounds
-
-        const cachedNote = notes[activeIndex];
-        displayNote(songRow, cachedNote.text, cachedNote.displayName, cachedNote.userId, isNew = false, cachedNote.visibility);
+        displayNote(songRow, activeNote.text, activeNote.displayName, activeNote.userId, isNew = false, activeNote.visibility);
         return;
     }
 
@@ -109,22 +101,21 @@ export function showNoteOnHover(songRow) {
         }, (response) => {
             if (response?.success && response.data?.text) {
                 if (!state.noteCache[cacheKey]) {
-                    state.noteCache[cacheKey] = [];
+                    state.noteCache[cacheKey] = { notesForSong: [], activeIndex: 0 };
                 }
+                const { notesForSong, activeIndex } = state.noteCache[cacheKey];
 
-                // Avoid adding duplicate notes
-                const existing = state.noteCache[cacheKey].some(
+                // So only one note shows up per user
+                const alreadyExists = notesForSong.some(
                     note => note.userId === response.data.userId
                 );
-                if (!existing) {
-                    state.noteCache[cacheKey].push(response.data);
 
-                    const notes = state.noteCache[cacheKey];
-                    const activeIndex = notes.length - 1;
-                    const noteData = notes[activeIndex];
-
-                    displayNote(songRow, noteData.text, noteData.displayName, noteData.userId, false, noteData.visibility);
+                if (!alreadyExists) {
+                    notesForSong.push(response.data);
                 }
+
+                const noteData = notesForSong[activeIndex];
+                displayNote(songRow, noteData.text, noteData.displayName, noteData.userId, false, noteData.visibility);
             }
         });
     }
@@ -132,23 +123,20 @@ export function showNoteOnHover(songRow) {
 
 // Hide note for a given song row
 export function hideNote(songRow) {
-    const entry = state.notesMap.get(songRow);
-    if (!entry || !entry.megaWrapper) return;
+    const mapEntry = state.notesMap.get(songRow);
+    if (!mapEntry || !mapEntry.megaWrapper) return;
 
-    const { megaWrapper, noteWrappers, activeIndex } = entry;
+    const { megaWrapper, activeNote } = mapEntry;
 
     megaWrapper.style.opacity = "0";
 
     // Remove megaWrapper after fade-out
-    const hideTimeout = setTimeout(() => {
+    mapEntry.hideTimeout = setTimeout(() => {
         megaWrapper.remove();
         state.notesMap.delete(songRow);
 
-        const activeNote = noteWrappers?.[activeIndex];
         if (state.currentNote === activeNote) {
             state.currentNote = null;
         }
     }, 1000);
-
-    entry.hideTimeout = hideTimeout;
 }

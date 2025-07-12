@@ -14,7 +14,7 @@ export function buildMegaWrapper(songRow) {
     return megaWrapper;
 }
 
-function buildHeader({ displayName, isOwner, wrapper, editable, songRow, isNew, isPublic }) {
+function buildHeader({ displayName, isOwner, noteWrapper, editable, songRow, isNew, isPublic }) {
     const label = createElementWithClass("div", "spotify-note-label");
     label.textContent = displayName;
 
@@ -53,7 +53,7 @@ function buildHeader({ displayName, isOwner, wrapper, editable, songRow, isNew, 
     // Shows save/cancel buttons
     function enterEditMode() {
         state.inEditMode = true;
-        wrapper.classList.add("editing");
+        noteWrapper.classList.add("editing");
         actionMenu.style.display = "flex";
         editable.contentEditable = true;
         label.style.display = "none";
@@ -82,7 +82,7 @@ function buildHeader({ displayName, isOwner, wrapper, editable, songRow, isNew, 
         label.style.display = "block";
         actionMenu.style.display = "none";
         menu.style.display = "block";
-        wrapper.classList.remove("editing");
+        noteWrapper.classList.remove("editing");
         state.isCreatingNote = false;
         state.inEditMode = false;
 
@@ -96,11 +96,11 @@ function buildHeader({ displayName, isOwner, wrapper, editable, songRow, isNew, 
         state.inEditMode = false;
 
         if (isNew) {
-            wrapper.remove();
+            noteWrapper.remove();
             state.isCreatingNote = false;
             state.isHoveringNote = false;
         } else {
-            wrapper.classList.remove("editing");
+            noteWrapper.classList.remove("editing");
             actionMenu.style.display = "none";
             menu.style.display = "block";
             label.style.display = "block";
@@ -137,7 +137,6 @@ function buildHeader({ displayName, isOwner, wrapper, editable, songRow, isNew, 
     }
     
     if (isNew) {
-        //wrapper.classList.add("editing");
         requestAnimationFrame(() => enterEditMode());
     };
 
@@ -152,21 +151,21 @@ function buildEditable(text) {
 }
 
 export function createNote(text, displayName, songRow, isOwner, isNew, isPublic) {
-    const wrapper = createElementWithClass("div", "spotify-note-wrapper");
+    const noteWrapper = createElementWithClass("div", "spotify-note-wrapper");
     const note = createElementWithClass("div", "spotify-note");
 
     const editable = buildEditable(text);
-    const header = buildHeader({ displayName, isOwner, wrapper, editable, songRow, isNew, isPublic });
+    const header = buildHeader({ displayName, isOwner, noteWrapper, editable, songRow, isNew, isPublic });
 
     const hoverBridge = createElementWithClass("div", "spotify-note-hover-bridge");
 
     note.append(header, editable);
-    wrapper.append(note, hoverBridge);
+    noteWrapper.append(note, hoverBridge);
 
-    wrapper.addEventListener("mouseenter", () => onNoteMouseEnter(songRow));
-    wrapper.addEventListener("mouseleave", () => onNoteMouseLeave(songRow));
+    noteWrapper.addEventListener("mouseenter", () => onNoteMouseEnter(songRow));
+    noteWrapper.addEventListener("mouseleave", () => onNoteMouseLeave(songRow));
 
-    return { wrapper, note, hoverBridge };
+    return { noteWrapper, note, hoverBridge };
 }
 
 export function positionNoteAboveRow(megaWrapper, row) {
@@ -186,18 +185,18 @@ export function positionNoteAboveRow(megaWrapper, row) {
 function onNoteMouseEnter(songRow) {
     state.isHoveringNote = true;
 
-    const entry = state.notesMap.get(songRow);
-    if (entry) clearTimeout(entry.hideTimeout);
+    const mapEntry = state.notesMap.get(songRow);
+    if (mapEntry) clearTimeout(mapEntry.hideTimeout);
 }
 
 function onNoteMouseLeave(songRow) {
     state.isHoveringNote = false;
 
-    const entry = state.notesMap.get(songRow);
-    if (!entry) return;
+    const mapEntry = state.notesMap.get(songRow);
+    if (!mapEntry) return;
 
-    clearTimeout(entry.hideTimeout);
-    entry.hideTimeout = setTimeout(() => {
+    clearTimeout(mapEntry.hideTimeout);
+    mapEntry.hideTimeout = setTimeout(() => {
         if (!state.inEditMode && !state.isCreatingNote) {
             hideNote(songRow); // triggers fading
         }
