@@ -101,7 +101,7 @@ document.addEventListener("mouseleave", (event) => {
 }, true);
 
 
-/*
+
 // So note stays attached to song when scrolling
 window.addEventListener("scroll", () => {
     if (!state.currentSongRow || !state.currentNote) return;
@@ -111,7 +111,7 @@ window.addEventListener("scroll", () => {
 
     positionNoteAboveRow(entry.megaWrapper, state.currentSongRow);
 }, { passive: true });
-*/
+
 
 
 // MutationObserver to keep script active after Spotify updates the page

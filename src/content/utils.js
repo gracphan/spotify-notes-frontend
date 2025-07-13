@@ -50,7 +50,6 @@ export function createButton(label, onClick) {
 
 // For repositioning the note. Removes wrapper
 export function removeCurrentNoteIfAny() {
-    console.log("removing note");
     const songRow = state.currentSongRow;
     if (!songRow) return;
     const mapEntry = state.notesMap.get(songRow);

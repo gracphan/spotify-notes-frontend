@@ -35,7 +35,9 @@ function displayNote(songRow, text, displayName, noteOwnerId, isNew, visibility)
         megaWrapper = buildMegaWrapper(songRow);
 
         document.body.appendChild(megaWrapper);
-        positionNoteAboveRow(megaWrapper, songRow);
+        requestAnimationFrame(() => {
+            positionNoteAboveRow(megaWrapper, songRow);
+        });
     }
 
     // Create note wrapper
@@ -49,25 +51,28 @@ function displayNote(songRow, text, displayName, noteOwnerId, isNew, visibility)
         noteWrapper.style.opacity = "1";
     });
 
+    // Update state
+    state.notesMap.set(songRow, { megaWrapper, activeNote: noteWrapper, hideTimeout });
+    state.currentNote = noteWrapper;
+
     // Positions note as user scrolls
     const scrollParent = getScrollParent(songRow);
     if (scrollParent && !scrollParent.dataset._noteScrollListenerAttached) {
         scrollParent.addEventListener("scroll", () => {
-            if (megaWrapper && state.currentNote) {
-                positionNoteAboveRow(megaWrapper, state.currentSongRow);
+            const mapEntry = state.notesMap.get(state.currentSongRow);
+            const currentWrapper = mapEntry?.megaWrapper;
+            if (currentWrapper && state.currentNote) {
+                requestAnimationFrame(() => {
+                    positionNoteAboveRow(currentWrapper, state.currentSongRow);
+                });
             }
         });
         scrollParent.dataset._noteScrollListenerAttached = "true";
     }
-
-    // Update state
-    state.notesMap.set(songRow, { megaWrapper, activeNote: noteWrapper, hideTimeout });
-    state.currentNote = noteWrapper;
 }
 
 // Show note for a given song row
 export function showNoteOnHover(songRow) {
-    console.log("showing note on hover");
     if (state.isCreatingNote || state.isHoveringNote) return;
     removeCurrentNoteIfAny();
 
@@ -77,6 +82,7 @@ export function showNoteOnHover(songRow) {
     if (!state.playlistId || !songId) return;
 
     const cacheKey = `${state.playlistId}::${songId}`;
+    console.log("showing note on hover:", songId);
 
     // Check if songRow has note already in cache
     if (cacheKey in state.noteCache && state.noteCache[cacheKey].notesForSong.length > 0) {

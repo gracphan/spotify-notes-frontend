@@ -168,19 +168,22 @@ export function createNote(text, displayName, songRow, isOwner, isNew, isPublic)
     return { noteWrapper, note, hoverBridge };
 }
 
-export function positionNoteAboveRow(megaWrapper, row) {
-    const rect = row.getBoundingClientRect();
+export function positionNoteAboveRow(megaWrapper, songRow) {
+    const rect = songRow.getBoundingClientRect();
 
-    // Temporarily show note invisibly to get height
     megaWrapper.style.visibility = "hidden";
     megaWrapper.style.display = "flex";
+    const height = megaWrapper.offsetHeight;
 
-    const megaWrapperHeight = megaWrapper.offsetHeight;
-    megaWrapper.style.left = `${rect.left + window.scrollX + 20}px`;
-    megaWrapper.style.top = `${rect.top + window.scrollY - megaWrapperHeight - 40}px`;
+    const left = rect.left + window.scrollX + 20;
+    const top = rect.top + window.scrollY - height - 20;
+
+    megaWrapper.style.left = `${left}px`;
+    megaWrapper.style.top = `${top}px`;
 
     megaWrapper.style.visibility = "";
 }
+
 
 function onNoteMouseEnter(songRow) {
     state.isHoveringNote = true;
