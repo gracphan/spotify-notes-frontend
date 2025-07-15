@@ -4,6 +4,7 @@ import { buildMegaWrapper, createNote, positionNoteAboveRow } from "./noteRender
 
 // Sets up editor to create new note
 export function addNewNote(songRow) {
+    if (state.isCreatingNote || state.inEditMode) return;
     state.isCreatingNote = true;
     state.currentSongRow = songRow;
     dispName = state.currentUserDisplayName;
@@ -73,7 +74,7 @@ function displayNote(songRow, text, displayName, noteOwnerId, isNew, visibility)
 
 // Show note for a given song row
 export function showNoteOnHover(songRow) {
-    if (state.isCreatingNote || state.isHoveringNote) return;
+    if (state.isHoveringNote || state.inEditMode || state.isCreatingNote) return;
     removeCurrentNoteIfAny();
 
     state.currentSongRow = songRow;
@@ -82,7 +83,6 @@ export function showNoteOnHover(songRow) {
     if (!state.playlistId || !songId) return;
 
     const cacheKey = `${state.playlistId}::${songId}`;
-    console.log("showing note on hover:", songId);
 
     // Check if songRow has note already in cache
     if (cacheKey in state.noteCache && state.noteCache[cacheKey].notesForSong.length > 0) {

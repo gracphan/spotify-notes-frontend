@@ -91,15 +91,40 @@ function buildHeader({ displayName, isOwner, noteWrapper, editable, songRow, isN
 
     // When cancel button is pressed
     function cancelEdit() {
-        editable.innerText = originalText;
-        editable.contentEditable = false;
         state.inEditMode = false;
 
         if (isNew) {
             noteWrapper.remove();
             state.isCreatingNote = false;
             state.isHoveringNote = false;
+
+            const songId = getSongIdFromRow(songRow);
+            const cacheKey = `${state.playlistId}::${songId}`;
+            const cacheEntry = state.noteCache[cacheKey];
+
+            // If no other notes
+            if (!cacheEntry || cacheEntry.notesForSong.length === 0) {
+                const { megaWrapper } = state.notesMap.get(songRow);
+                if (megaWrapper) {
+                    megaWrapper.remove();
+                    state.notesMap.delete(songRow);
+                    if (state.currentNote === noteWrapper) {
+                        state.currentNote = null;
+                    }
+                }            
+            } else { // If yes other notes, display last known note or reset to 0 if out of bounds
+                const { notesForSong, activeIndex } = cacheEntry.activeIndex;
+                let index = activeIndex;
+
+                if (index >= notesForSong.length) index = 0;
+                cacheEntry.activeIndex = nextIndex;
+                const nextNote = notes[nextIndex];
+                displayNote(songRow, nextNote.text, nextNote.displayName, nextNote.userId, false, nextNote.visibility);
+            }
+
         } else {
+            editable.innerText = originalText;
+            editable.contentEditable = false;
             noteWrapper.classList.remove("editing");
             actionMenu.style.display = "none";
             menu.style.display = "block";
@@ -176,7 +201,7 @@ export function positionNoteAboveRow(megaWrapper, songRow) {
     const height = megaWrapper.offsetHeight;
 
     const left = rect.left + window.scrollX + 20;
-    const top = rect.top + window.scrollY - height - 20;
+    const top = rect.top + window.scrollY - height + 10;
 
     megaWrapper.style.left = `${left}px`;
     megaWrapper.style.top = `${top}px`;
@@ -193,6 +218,7 @@ function onNoteMouseEnter(songRow) {
 }
 
 function onNoteMouseLeave(songRow) {
+    if (state.isCreatingNote || state.inEditMode) return;
     state.isHoveringNote = false;
 
     const mapEntry = state.notesMap.get(songRow);

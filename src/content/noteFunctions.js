@@ -28,17 +28,20 @@ export function saveNote(songRow, text, visibility) {
 
                 // If cache does not have array for song, create
                 if (!state.noteCache[cacheKey]) {
-                    state.noteCache[cacheKey] = [];
+                    state.noteCache[cacheKey] = { notesForSong: [], activeIndex: 0 };
                 }
 
-                // TODO
-                // Check if user already has a note, and update it if so
-                const existingIndex = state.noteCache[cacheKey].findIndex(note => note.userId === userId);
+                const { notesForSong, activeIndex } = state.noteCache[cacheKey];
+                const existingIndex = notesForSong.findIndex(note => note.userId === userId);
+                // If user already has note, update it
                 if (existingIndex !== -1) {
-                    state.noteCache[cacheKey][existingIndex] = newNote;
-                } else {
-                    state.noteCache[cacheKey].push(newNote);
+                    notesForSong[existingIndex] = newNote;
+                } else { // Otherwise add to the end of 
+                    notesForSong.push(newNote);
                 }
+                const nextIndex = (activeIndex + 1) % notesForSong.length;
+                state.noteCache[cacheKey].activeIndex = nextIndex;
+
 
             } else {
                 console.error("Failed to save note:", response?.error);
@@ -68,14 +71,19 @@ export function deleteNote(songRow) {
         if (response?.success) {
             console.log("Note deleted successfully");
 
-            const notes = state.noteCache[cacheKey];
-            if (Array.isArray(notes)) {
-                // Remove deleted note
-                state.noteCache[cacheKey] = notes.filter(note => note.userId !== userId);
+            const cacheKey = `${playlistId}::${songId}`;
 
-                // If no notes are left, delete key
-                if (state.noteCache[cacheKey].length === 0) {
+            const { notesForSong, activeIndex } = state.noteCache[cacheKey];
+            if (Array.isArray(notesForSong)) {
+                // Remove deleted note
+                const filteredNotes = notesForSong.filter(note => note.userId !== userId);
+                state.noteCache[cacheKey].notesForSong = filteredNotes;
+
+                // If no notes are left, delete key. Otherwise just set activeIndex to most recent
+                if (filteredNotes.length === 0) {
                     delete state.noteCache[cacheKey];
+                } else {
+                    state.noteCache[cacheKey].activeIndex = filteredNotes.length - 1;
                 }
             }
 
