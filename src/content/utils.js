@@ -64,6 +64,7 @@ export function removeCurrentNoteIfAny() {
 
     state.notesMap.delete(songRow);
     state.currentNote = null;
+    state.currentSongRow = null;
     state.isHoveringNote = false;
 }
 
@@ -135,6 +136,25 @@ export function createArrowContainer(songRow) {
         const { notesForSong, activeIndex } = cacheEntry;
 
         const nextIndex = (activeIndex + 1) % notesForSong.length;
+        cacheEntry.activeIndex = nextIndex;
+        const nextNote = notesForSong[nextIndex];
+
+        displayNote(songRow, nextNote.text, nextNote.displayName, nextNote.userId, false, nextNote.visibility);
+    });
+
+    downArrow.addEventListener("click", () => {
+        const mapEntry = state.notesMap.get(songRow);
+        if (!mapEntry) return;
+
+        const songId = getSongIdFromRow(songRow);
+        if (!state.playlistId || !songId) return;
+
+        const cacheKey = `${state.playlistId}::${songId}`;
+        const cacheEntry = state.noteCache[cacheKey];
+        if (!cacheEntry) return;
+        const { notesForSong, activeIndex } = cacheEntry;
+
+        const nextIndex = (activeIndex - 1) % notesForSong.length;
         cacheEntry.activeIndex = nextIndex;
         const nextNote = notesForSong[nextIndex];
 

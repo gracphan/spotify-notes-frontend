@@ -1,7 +1,6 @@
 .spotify-note-mega-wrapper {
     position: absolute;
     z-index: 1000;
-    background: pink;
     display: flex;
     flex-direction: row;
     align-items: flex-start;
@@ -101,7 +100,6 @@
     pointer-events: auto;
     height: 20px;
     width: 100%;
-    background: purple;
 }
 
 .arrow-container {

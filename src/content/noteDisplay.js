@@ -137,13 +137,30 @@ export function hideNote(songRow) {
 
     megaWrapper.style.opacity = "0";
 
-    // Remove megaWrapper after fade-out
-    mapEntry.hideTimeout = setTimeout(() => {
-        megaWrapper.remove();
-        state.notesMap.delete(songRow);
+    // Clear existing to avoid duplicates
+    clearTimeout(mapEntry.hideTimeout);
 
-        if (state.currentNote === activeNote) {
-            state.currentNote = null;
+    // Remove from state so hover can trigger again
+    state.notesMap.delete(songRow);
+    if (state.currentNote === activeNote) {
+        state.currentNote = null;
+    }
+    if (state.currentSongRow === songRow) {
+        state.currentSongRow = null;
+    }
+    if (state.lastHoveredRow === songRow) {
+        state.lastHoveredRow = null;
+    }
+
+    delete songRow.dataset._noteHovered;
+    state.isHoveringNote = false;
+    state.isCreatingNote = false;
+    state.inEditMode = false;
+
+    // Allow fade animation before removing from DOM
+    mapEntry.hideTimeout = setTimeout(() => {
+        if (megaWrapper.parentNode) {
+            megaWrapper.remove();
         }
     }, 1000);
 }

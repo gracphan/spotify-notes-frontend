@@ -5,6 +5,7 @@ export const state = {
     playlistId: null,
     currentNote: null, // Tracks which note is currently being displayed
     currentSongRow: null,
+    lastHoveredRow: null,
 
     // Flags
     isCreatingNote: false,

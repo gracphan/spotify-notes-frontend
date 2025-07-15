@@ -57,7 +57,6 @@ document.addEventListener("mouseover", (event) => {
 
     showNoteOnHover(songRow);
 });*/
-let lastHoveredRow = null;
 
 document.addEventListener("mouseenter", (event) => {
     const target = event.target;
@@ -66,8 +65,8 @@ document.addEventListener("mouseenter", (event) => {
     const songRow = target.closest('div[data-testid="tracklist-row"]');
     if (!songRow || target !== songRow) return;
 
-    if (lastHoveredRow === songRow) return;
-    lastHoveredRow = songRow;
+    if (state.lastHoveredRow === songRow) return;
+    state.lastHoveredRow = songRow;
 
     showNoteOnHover(songRow);
 }, true);
@@ -95,8 +94,8 @@ document.addEventListener("mouseleave", (event) => {
     delete songRow.dataset._noteHovered;
     hideNote(songRow);
 
-    if (lastHoveredRow === songRow) {
-        lastHoveredRow = null;
+    if (state.lastHoveredRow === songRow) {
+        state.lastHoveredRow = null;
     }
 }, true);
 

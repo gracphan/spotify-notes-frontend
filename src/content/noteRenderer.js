@@ -211,10 +211,13 @@ export function positionNoteAboveRow(megaWrapper, songRow) {
 
 
 function onNoteMouseEnter(songRow) {
-    state.isHoveringNote = true;
-
     const mapEntry = state.notesMap.get(songRow);
-    if (mapEntry) clearTimeout(mapEntry.hideTimeout);
+    if (mapEntry && mapEntry.hideTimeout) {
+        clearTimeout(mapEntry.hideTimeout);
+        mapEntry.hideTimeout = null;
+        mapEntry.megaWrapper.style.opacity = "1";
+    }
+    state.isHoveringNote = true;
 }
 
 function onNoteMouseLeave(songRow) {
