@@ -1,4 +1,5 @@
-import { state } from "./globals";
+import { state } from "./globals.js";
+import { displayNote } from "./noteDisplay.js"
 
 export function getCurrentPlaylistId() {
     const match = window.location.pathname.match(/playlist\/([a-zA-Z0-9]+)/);
@@ -131,13 +132,13 @@ export function createArrowContainer(songRow) {
         const cacheKey = `${state.playlistId}::${songId}`;
         const cacheEntry = state.noteCache[cacheKey];
         if (!cacheEntry) return;
-        const { notesForSong } = cacheEntry;
+        const { notesForSong, activeIndex } = cacheEntry;
 
-        const nextIndex = (cacheEntry.activeIndex + 1) % notesForSong.length;
-        cache.activeIndex = nextIndex;
+        const nextIndex = (activeIndex + 1) % notesForSong.length;
+        cacheEntry.activeIndex = nextIndex;
         const nextNote = notesForSong[nextIndex];
 
-        displayNote(songRow, nextNote.text, nextNote.displayName, nextNote.serId, isNew = false, nextNote.visibility);
+        displayNote(songRow, nextNote.text, nextNote.displayName, nextNote.userId, false, nextNote.visibility);
     });
 
     return arrowContainer;

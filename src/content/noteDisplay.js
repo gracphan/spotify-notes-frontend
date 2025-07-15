@@ -12,7 +12,7 @@ export function addNewNote(songRow) {
     displayNote(songRow, "", dispName, userId, true, "public");
 }
 
-function displayNote(songRow, text, displayName, noteOwnerId, isNew, visibility) {
+export function displayNote(songRow, text, displayName, noteOwnerId, isNew, visibility) {
     console.log("displaying note")
     const isOwner = (noteOwnerId === state.currentUserId);
     const isPublic = (visibility === "public");
@@ -83,10 +83,11 @@ export function showNoteOnHover(songRow) {
     if (!state.playlistId || !songId) return;
 
     const cacheKey = `${state.playlistId}::${songId}`;
+    let cacheEntry = state.noteCache[cacheKey];
 
     // Check if songRow has note already in cache
-    if (cacheKey in state.noteCache && state.noteCache[cacheKey].notesForSong.length > 0) {
-        const { notesForSong, activeIndex } = state.noteCache[cacheKey];
+    if (cacheEntry && cacheEntry.notesForSong.length > 0) {
+        const { notesForSong, activeIndex } = cacheEntry;
         const activeNote = notesForSong[activeIndex];
 
         displayNote(songRow, activeNote.text, activeNote.displayName, activeNote.userId, isNew = false, activeNote.visibility);
@@ -106,15 +107,15 @@ export function showNoteOnHover(songRow) {
             songId
         }, (response) => {
             if (response?.success && response.data?.text) {
-                if (!state.noteCache[cacheKey]) {
-                    state.noteCache[cacheKey] = { notesForSong: [], activeIndex: 0 };
+                let cacheEntry = state.noteCache[cacheKey];
+                if (!cacheEntry) {
+                    cacheEntry = { notesForSong: [], activeIndex: 0 };
+                    state.noteCache[cacheKey] = cacheEntry;
                 }
-                const { notesForSong, activeIndex } = state.noteCache[cacheKey];
+                const { notesForSong, activeIndex } = cacheEntry;
 
                 // So only one note shows up per user
-                const alreadyExists = notesForSong.some(
-                    note => note.userId === response.data.userId
-                );
+                const alreadyExists = notesForSong.some(note => note.userId === response.data.userId);
 
                 if (!alreadyExists) {
                     notesForSong.push(response.data);

@@ -25,13 +25,15 @@ export function saveNote(songRow, text, visibility) {
                 // Update cache
                 const cacheKey = `${state.playlistId}::${songId}`;
                 const newNote = { displayName, text, visibility, userId };
+                let cacheEntry = state.noteCache[cacheKey];
 
                 // If cache does not have array for song, create
-                if (!state.noteCache[cacheKey]) {
-                    state.noteCache[cacheKey] = { notesForSong: [], activeIndex: 0 };
+                if (!cacheEntry) {
+                    cacheEntry = { notesForSong: [], activeIndex: 0 };
+                    state.noteCache[cacheKey] = cacheEntry;
                 }
 
-                const { notesForSong, activeIndex } = state.noteCache[cacheKey];
+                const { notesForSong, activeIndex } = cacheEntry;
                 const existingIndex = notesForSong.findIndex(note => note.userId === userId);
                 // If user already has note, update it
                 if (existingIndex !== -1) {
@@ -40,9 +42,7 @@ export function saveNote(songRow, text, visibility) {
                     notesForSong.push(newNote);
                 }
                 const nextIndex = (activeIndex + 1) % notesForSong.length;
-                state.noteCache[cacheKey].activeIndex = nextIndex;
-
-
+                cacheEntry.activeIndex = nextIndex;
             } else {
                 console.error("Failed to save note:", response?.error);
             }
@@ -73,7 +73,7 @@ export function deleteNote(songRow) {
 
             const cacheKey = `${playlistId}::${songId}`;
 
-            const { notesForSong, activeIndex } = state.noteCache[cacheKey];
+            const { notesForSong } = state.noteCache[cacheKey];
             if (Array.isArray(notesForSong)) {
                 // Remove deleted note
                 const filteredNotes = notesForSong.filter(note => note.userId !== userId);
