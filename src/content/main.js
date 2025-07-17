@@ -34,30 +34,12 @@ document.addEventListener('click', (event) => {
 
     const songRow = event.target.closest('div[data-testid="tracklist-row"]');
     if (!songRow) return;
-
+    
     addNewNote(songRow);
-
-    // newNote flag = true
-    // createNote with flag. If flag is true, pressing cancel button removes note. saveNote just saves like normal
 });
-/*
+
 // ------- EVENT LISTENERS -------
 // When mouse hovers over a song
-document.addEventListener("mouseover", (event) => {
-    // Skip if not an element
-    if (!(event.target instanceof Element)) return;
-
-    // Find the nearest song row container from the hovered element
-    const songRow = event.target.closest('div[data-testid="tracklist-row"]');
-    if (!songRow) return;
-
-    // Avoid retriggering hover behavior
-    if (songRow.dataset._noteHovered) return;
-    songRow.dataset._noteHovered = "true";
-
-    showNoteOnHover(songRow);
-});*/
-
 document.addEventListener("mouseenter", (event) => {
     const target = event.target;
     if (!(target instanceof Element)) return;
@@ -80,9 +62,11 @@ document.addEventListener("mouseleave", (event) => {
 
     const toElement = event.relatedTarget;
 
+    // If entering note or anything inside it, don't hide
     if (
         toElement instanceof Element &&
         (
+            toElement.closest("div[data-testid='tracklist-row']") === songRow ||
             toElement.closest(".spotify-note-wrapper") ||
             toElement.closest(".spotify-note-hover-bridge") ||
             toElement.closest(".arrow-container")
@@ -90,6 +74,10 @@ document.addEventListener("mouseleave", (event) => {
     ) {
         return;
     }
+
+    // If note is already gone or faded, skip hiding again
+    const mapEntry = state.notesMap.get(songRow);
+    if (!mapEntry || !mapEntry.megaWrapper || mapEntry.megaWrapper.style.opacity === "0") return;
 
     delete songRow.dataset._noteHovered;
     hideNote(songRow);

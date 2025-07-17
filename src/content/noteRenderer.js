@@ -1,7 +1,7 @@
 import { state } from "./globals.js";
-import { createElementWithClass, createButton, createLockIcon, createArrowContainer } from "./utils.js";
+import { createElementWithClass, createButton, createLockIcon, createArrowContainer, getSongIdFromRow, removeCurrentNoteIfAny } from "./utils.js";
 import { saveNote, deleteNote } from "./noteFunctions.js";
-import { hideNote } from "./noteDisplay.js";
+import { hideNote, displayNote } from "./noteDisplay.js";
 
 export function buildMegaWrapper(songRow) {
     const megaWrapper = createElementWithClass("div", "spotify-note-mega-wrapper");
@@ -23,7 +23,7 @@ function buildHeader({ displayName, isOwner, noteWrapper, editable, songRow, isN
 
     const editBtn = createButton("Edit", () => enterEditMode());
     const saveBtn = createButton("Save", () => saveChanges());
-    const cancelBtn = createButton("Cancel", () => cancelEdit());
+    const cancelBtn = createButton("Cancel", () => cancelChanges());
     const deleteBtn = createButton("Delete", () => deleteNoteFromButton());
 
     const visibilityIcon = createElementWithClass("div", "spotify-note-visibility-icon");
@@ -63,17 +63,15 @@ function buildHeader({ displayName, isOwner, noteWrapper, editable, songRow, isN
     }
 
     function deleteNoteFromButton() {
-        state.inEditMode = false;
-        state.isHoveringNote = false;
         deleteNote(songRow);
     }
 
     // When save button is pressed
     function saveChanges() {
         const newText = editable.innerText.trim();
+
         // Allow save if text or visibility has changed
-        if ((newText && newText !== originalText) || isPublic !== originalVisibility) {
-            console.log("")
+        if ((newText && newText !== originalText) || (isPublic !== originalVisibility)) {
             saveNote(songRow, newText, visibilityIcon.title);
             originalText = newText;
         }
@@ -83,6 +81,7 @@ function buildHeader({ displayName, isOwner, noteWrapper, editable, songRow, isN
         actionMenu.style.display = "none";
         menu.style.display = "block";
         noteWrapper.classList.remove("editing");
+
         state.isCreatingNote = false;
         state.inEditMode = false;
 
@@ -90,13 +89,12 @@ function buildHeader({ displayName, isOwner, noteWrapper, editable, songRow, isN
     }
 
     // When cancel button is pressed
-    function cancelEdit() {
+    function cancelChanges() {
         state.inEditMode = false;
 
         if (isNew) {
-            noteWrapper.remove();
+            removeCurrentNoteIfAny();
             state.isCreatingNote = false;
-            state.isHoveringNote = false;
 
             const songId = getSongIdFromRow(songRow);
             const cacheKey = `${state.playlistId}::${songId}`;
@@ -104,24 +102,17 @@ function buildHeader({ displayName, isOwner, noteWrapper, editable, songRow, isN
 
             // If no other notes
             if (!cacheEntry || cacheEntry.notesForSong.length === 0) {
-                const { megaWrapper } = state.notesMap.get(songRow);
-                if (megaWrapper) {
-                    megaWrapper.remove();
-                    state.notesMap.delete(songRow);
-                    if (state.currentNote === noteWrapper) {
-                        state.currentNote = null;
-                    }
-                }            
-            } else { // If yes other notes, display last known note or reset to 0 if out of bounds
+                removeCurrentNoteIfAny();          
+            // If yes other notes, display last known note or reset to 0 if out of bounds
+            } else {
                 const { notesForSong, activeIndex } = cacheEntry.activeIndex;
-                let index = activeIndex;
+                let nextIndex = activeIndex;
 
-                if (index >= notesForSong.length) index = 0;
+                if (nextIndex >= notesForSong.length) nextIndex = 0;
                 cacheEntry.activeIndex = nextIndex;
                 const nextNote = notes[nextIndex];
                 displayNote(songRow, nextNote.text, nextNote.displayName, nextNote.userId, false, nextNote.visibility);
             }
-
         } else {
             editable.innerText = originalText;
             editable.contentEditable = false;
@@ -162,7 +153,7 @@ function buildHeader({ displayName, isOwner, noteWrapper, editable, songRow, isN
     }
     
     if (isNew) {
-        requestAnimationFrame(() => enterEditMode());
+        requestAnimationFrame(() => enterEditMode()); // TODO: do we need the requestAnimation frame
     };
 
     return header;
@@ -216,21 +207,36 @@ function onNoteMouseEnter(songRow) {
         clearTimeout(mapEntry.hideTimeout);
         mapEntry.hideTimeout = null;
         mapEntry.megaWrapper.style.opacity = "1";
+        state.isHoveringNote = true;
+        console.log("mouseenter");
     }
-    state.isHoveringNote = true;
 }
 
 function onNoteMouseLeave(songRow) {
-    if (state.isCreatingNote || state.inEditMode) return;
-    state.isHoveringNote = false;
+    console.log("mouseleave");
+    if (state.inEditMode || state.isCreatingNote) return;
 
+    const toElement = event.relatedTarget;
+
+    if (
+        toElement instanceof Element &&
+        (
+            toElement.closest(".spotify-note-wrapper") ||
+            toElement.closest(".spotify-note-hover-bridge") ||
+            toElement.closest(".arrow-container") ||
+            toElement.closest('div[data-testid="tracklist-row"]') === songRow
+        )
+    ) {
+        return; // Mouse still within relevant area
+    }
+    
     const mapEntry = state.notesMap.get(songRow);
     if (!mapEntry) return;
 
+    state.isHoveringNote = false;
+
     clearTimeout(mapEntry.hideTimeout);
     mapEntry.hideTimeout = setTimeout(() => {
-        if (!state.inEditMode && !state.isCreatingNote) {
-            hideNote(songRow); // triggers fading
-        }
-    }, 300);
+        hideNote(songRow); // triggers fading
+    }, 100);
 }

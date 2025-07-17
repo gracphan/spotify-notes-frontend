@@ -4,16 +4,19 @@ import { buildMegaWrapper, createNote, positionNoteAboveRow } from "./noteRender
 
 // Sets up editor to create new note
 export function addNewNote(songRow) {
-    if (state.isCreatingNote || state.inEditMode) return;
+    if (state.isCreatingNote || state.inEditMode) {
+        console.log("Failed to add note: already creating or editing a note");
+        return;
+    }
+
     state.isCreatingNote = true;
-    state.currentSongRow = songRow;
+
     dispName = state.currentUserDisplayName;
     userId = state.currentUserId;
     displayNote(songRow, "", dispName, userId, true, "public");
 }
 
 export function displayNote(songRow, text, displayName, noteOwnerId, isNew, visibility) {
-    console.log("displaying note")
     const isOwner = (noteOwnerId === state.currentUserId);
     const isPublic = (visibility === "public");
 
@@ -53,8 +56,9 @@ export function displayNote(songRow, text, displayName, noteOwnerId, isNew, visi
     });
 
     // Update state
-    state.notesMap.set(songRow, { megaWrapper, activeNote: noteWrapper, hideTimeout });
     state.currentNote = noteWrapper;
+    state.currentSongRow = songRow;
+    state.notesMap.set(songRow, { megaWrapper, activeNote: noteWrapper, hideTimeout });
 
     // Positions note as user scrolls
     const scrollParent = getScrollParent(songRow);
@@ -74,7 +78,17 @@ export function displayNote(songRow, text, displayName, noteOwnerId, isNew, visi
 
 // Show note for a given song row
 export function showNoteOnHover(songRow) {
-    if (state.isHoveringNote || state.inEditMode || state.isCreatingNote) return;
+    if (state.isHoveringNote || state.inEditMode || state.isCreatingNote) {
+        console.log("cannot show note on hover");
+        return;
+    }
+    console.log("showing note on hover");
+
+    // Already showing note for this row
+    if (state.notesMap.has(songRow)) {
+        console.log("Already showing note for this row");
+        return;
+    }
     removeCurrentNoteIfAny();
 
     state.currentSongRow = songRow;
@@ -85,14 +99,25 @@ export function showNoteOnHover(songRow) {
     const cacheKey = `${state.playlistId}::${songId}`;
     let cacheEntry = state.noteCache[cacheKey];
 
-    // Check if songRow has note already in cache
-    if (cacheEntry && cacheEntry.notesForSong.length > 0) {
+    // If there is note in cache, use it
+    if (cacheEntry) {
         const { notesForSong, activeIndex } = cacheEntry;
-        const activeNote = notesForSong[activeIndex];
+        if (notesForSong.length > 0) {
+            const activeNote = notesForSong[activeIndex];
 
-        displayNote(songRow, activeNote.text, activeNote.displayName, activeNote.userId, isNew = false, activeNote.visibility);
-        return;
+            displayNote(songRow, activeNote.text, activeNote.displayName, activeNote.userId, isNew = false, activeNote.visibility);
+            return;
+        }
+        else if (notesForSong.length === 0) {
+            return;
+        }
     }
+
+    // No cache entry exists for songRow, create one to avoid duplicate fetches
+    state.noteCache[cacheKey] = { notesForSong: [], activeIndex: -1 };
+
+    cacheEntry = state.noteCache[cacheKey];
+    const { notesForSong } = cacheEntry;
 
     // Otherwise, fetch from backend
     console.log("Fetching note from backend");
@@ -107,22 +132,15 @@ export function showNoteOnHover(songRow) {
             songId
         }, (response) => {
             if (response?.success && response.data?.text) {
-                let cacheEntry = state.noteCache[cacheKey];
-                if (!cacheEntry) {
-                    cacheEntry = { notesForSong: [], activeIndex: 0 };
-                    state.noteCache[cacheKey] = cacheEntry;
-                }
-                const { notesForSong, activeIndex } = cacheEntry;
-
                 // So only one note shows up per user
                 const alreadyExists = notesForSong.some(note => note.userId === response.data.userId);
-
                 if (!alreadyExists) {
                     notesForSong.push(response.data);
-                }
+                    cacheEntry.activeIndex = notesForSong.length - 1;
 
-                const noteData = notesForSong[activeIndex];
-                displayNote(songRow, noteData.text, noteData.displayName, noteData.userId, false, noteData.visibility);
+                    const noteData = notesForSong[cacheEntry.activeIndex];
+                    displayNote(songRow, noteData.text, noteData.displayName, noteData.userId, false, noteData.visibility);
+                }
             }
         });
     }
@@ -130,6 +148,7 @@ export function showNoteOnHover(songRow) {
 
 // Hide note for a given song row
 export function hideNote(songRow) {
+    console.log("hideNote");
     const mapEntry = state.notesMap.get(songRow);
     if (!mapEntry || !mapEntry.megaWrapper) return;
 
@@ -142,15 +161,9 @@ export function hideNote(songRow) {
 
     // Remove from state so hover can trigger again
     state.notesMap.delete(songRow);
-    if (state.currentNote === activeNote) {
-        state.currentNote = null;
-    }
-    if (state.currentSongRow === songRow) {
-        state.currentSongRow = null;
-    }
-    if (state.lastHoveredRow === songRow) {
-        state.lastHoveredRow = null;
-    }
+    if (state.currentNote === activeNote) state.currentNote = null;
+    if (state.currentSongRow === songRow) state.currentSongRow = null;
+    if (state.lastHoveredRow === songRow) state.lastHoveredRow = null;
 
     delete songRow.dataset._noteHovered;
     state.isHoveringNote = false;
@@ -163,4 +176,5 @@ export function hideNote(songRow) {
             megaWrapper.remove();
         }
     }, 1000);
+    console.log("note removed");
 }
