@@ -64,6 +64,11 @@ export function removeCurrentNoteIfAny() {
         mapEntry.megaWrapper.remove();
     }
 
+    if (mapEntry.warningMessage) {
+        mapEntry.warningMessage.remove();
+        mapEntry.warningMessage = null;
+    }
+
     state.notesMap.delete(songRow);
     state.currentNote = null;
     state.currentSongRow = null;

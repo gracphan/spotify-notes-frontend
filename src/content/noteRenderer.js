@@ -240,3 +240,36 @@ function onNoteMouseLeave(songRow) {
         hideNote(songRow); // triggers fading
     }, 100);
 }
+
+// Called when adding note if user has already added a note to a song
+export function showAlreadyExistsMessage(songRow) {
+    const mapEntry = state.notesMap.get(songRow);
+    if (!mapEntry || !mapEntry.megaWrapper) return;
+
+    if (mapEntry.warningMessage) {
+        return;
+    }
+
+    const message = createElementWithClass("div", "already-exists-message");
+    message.textContent = "You have already added a note to this song.";
+
+    document.body.appendChild(message);
+
+    requestAnimationFrame(() => {
+        const rect = mapEntry.megaWrapper.getBoundingClientRect();
+        message.style.left = `${rect.left + window.scrollX}px`;
+        message.style.top = `${rect.top + window.scrollY - message.offsetHeight - 8}px`;
+    });
+
+    mapEntry.warningMessage = message;
+
+    setTimeout(() => {
+        message.style.opacity = "0";
+        setTimeout(() => {
+            if (message.parentNode) {
+                message.remove();
+            }
+            mapEntry.warningMessage = null;
+        }, 300);
+    }, 2500);
+}

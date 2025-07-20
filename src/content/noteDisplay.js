@@ -1,11 +1,24 @@
 import { state } from "./globals.js";
-import { getSongIdFromRow, getScrollParent, removeCurrentNoteIfAny } from "./utils.js";
-import { buildMegaWrapper, createNote, positionNoteAboveRow } from "./noteRenderer.js";
+import { getSongIdFromRow, getScrollParent } from "./utils.js";
+import { buildMegaWrapper, createNote, positionNoteAboveRow, showAlreadyExistsMessage } from "./noteRenderer.js";
 
 // Sets up editor to create new note
 export function addNewNote(songRow) {
     if (state.isCreatingNote || state.inEditMode) {
         console.log("Failed to add note: already creating or editing a note");
+        return;
+    }
+
+    // Check if note already exists from this user for this song
+    const songId = getSongIdFromRow(songRow);
+    const cacheKey = `${state.playlistId}::${songId}`;
+    const cacheEntry = state.noteCache[cacheKey];
+    const notes = cacheEntry?.notesForSong || [];
+
+    const hasNoteFromUser = notes.some(note => note.userId === state.currentUserId);
+    if (hasNoteFromUser) {
+        console.log("User already has note")
+        showAlreadyExistsMessage(songRow);
         return;
     }
 
@@ -65,11 +78,19 @@ export function displayNote(songRow, text, displayName, noteOwnerId, isNew, visi
     if (scrollParent && !scrollParent.dataset._noteScrollListenerAttached) {
         scrollParent.addEventListener("scroll", () => {
             const mapEntry = state.notesMap.get(state.currentSongRow);
+
             const currentWrapper = mapEntry?.megaWrapper;
+            const warningMessage = mapEntry.warningMessage;
+
             if (currentWrapper && state.currentNote) {
                 requestAnimationFrame(() => {
                     positionNoteAboveRow(currentWrapper, state.currentSongRow);
                 });
+            }
+            if (warningMessage) {
+                const rect = currentWrapper.getBoundingClientRect();
+                warningMessage.style.left = `${rect.left + window.scrollX}px`;
+                warningMessage.style.top = `${rect.top + window.scrollY - warningMessage.offsetHeight - 8}px`;
             }
         });
         scrollParent.dataset._noteScrollListenerAttached = "true";
@@ -89,9 +110,6 @@ export function showNoteOnHover(songRow) {
         console.log("Already showing note for this row");
         return;
     }
-    removeCurrentNoteIfAny();
-
-    state.currentSongRow = songRow;
 
     const songId = getSongIdFromRow(songRow);
     if (!state.playlistId || !songId) return;
@@ -172,9 +190,13 @@ export function hideNote(songRow) {
 
     // Allow fade animation before removing from DOM
     mapEntry.hideTimeout = setTimeout(() => {
-        if (megaWrapper.parentNode) {
+        if (megaWrapper && megaWrapper.parentNode) {
             megaWrapper.remove();
         }
-    }, 1000);
+        if (mapEntry.warningMessage) {
+            mapEntry.warningMessage.remove();
+            mapEntry.warningMessage = null;
+        }        
+    }, 700);
     console.log("note removed");
 }
