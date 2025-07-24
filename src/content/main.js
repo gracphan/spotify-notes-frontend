@@ -54,6 +54,8 @@ document.addEventListener("mouseenter", (event) => {
 }, true);
 
 document.addEventListener("mouseleave", (event) => {
+    if (state.inEditMode || state.isCreatingNote) return;
+    
     const target = event.target;
     if (!(target instanceof Element)) return;
 

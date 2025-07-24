@@ -9,7 +9,7 @@ export function buildMegaWrapper(songRow) {
     megaWrapper.appendChild(arrowContainer);
 
     arrowContainer.addEventListener("mouseenter", () => onNoteMouseEnter(songRow));
-    arrowContainer.addEventListener("mouseleave", () => onNoteMouseLeave(songRow));
+    arrowContainer.addEventListener("mouseleave", (event) => onNoteMouseLeave(event, songRow));
 
     return megaWrapper;
 }
@@ -204,7 +204,7 @@ export function createNote(text, displayName, songRow, isOwner, isNew, isPublic)
     noteWrapper.append(note, hoverBridge);
 
     noteWrapper.addEventListener("mouseenter", () => onNoteMouseEnter(songRow));
-    noteWrapper.addEventListener("mouseleave", () => onNoteMouseLeave(songRow));
+    noteWrapper.addEventListener("mouseleave", (event) => onNoteMouseLeave(event, songRow));
 
     return { noteWrapper, note, hoverBridge };
 }
@@ -237,10 +237,10 @@ function onNoteMouseEnter(songRow) {
     }
 }
 
-function onNoteMouseLeave(songRow) {
+function onNoteMouseLeave(event, songRow) {
     console.log("mouseleave");
     if (state.inEditMode || state.isCreatingNote) return;
-
+    
     const toElement = event.relatedTarget;
 
     if (
@@ -262,6 +262,7 @@ function onNoteMouseLeave(songRow) {
 
     clearTimeout(mapEntry.hideTimeout);
     mapEntry.hideTimeout = setTimeout(() => {
+        console.log("hiding note from mouse leave");
         hideNote(songRow); // triggers fading
     }, 100);
 }
