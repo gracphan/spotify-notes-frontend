@@ -35,6 +35,8 @@ document.addEventListener('click', (event) => {
     const songRow = event.target.closest('div[data-testid="tracklist-row"]');
     if (!songRow) return;
     
+    const isCollaborator = state.collaboratorCache.some(userId => userId === state.currentUserId);
+    if (!isCollaborator) return;
     addNewNote(songRow);
 });
 
@@ -55,7 +57,7 @@ document.addEventListener("mouseenter", (event) => {
 
 document.addEventListener("mouseleave", (event) => {
     if (state.inEditMode || state.isCreatingNote) return;
-    
+
     const target = event.target;
     if (!(target instanceof Element)) return;
 
