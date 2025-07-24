@@ -170,3 +170,12 @@ export function createArrowContainer(songRow) {
 
     return arrowContainer;
 }
+
+export function placeCaretAtEnd(el) {
+    const range = document.createRange();
+    const sel = window.getSelection();
+    range.selectNodeContents(el);
+    range.collapse(false);
+    sel.removeAllRanges();
+    sel.addRange(range);
+}

@@ -96,6 +96,13 @@
     width: 30ch;
 }
 
+.spotify-note-text.editing {
+    line-height: 1.4em;
+    max-height: calc(1.4em * 3);
+    min-height: calc(1.4em * 3);
+    overflow: hidden;
+}
+
 .spotify-note-hover-bridge {
     pointer-events: auto;
     height: 20px;

@@ -1,5 +1,5 @@
 import { state } from "./globals.js";
-import { createElementWithClass, createButton, createLockIcon, createArrowContainer, getSongIdFromRow, removeCurrentNoteIfAny } from "./utils.js";
+import { createElementWithClass, createButton, createLockIcon, createArrowContainer, getSongIdFromRow, removeCurrentNoteIfAny, placeCaretAtEnd } from "./utils.js";
 import { saveNote, deleteNote } from "./noteFunctions.js";
 import { hideNote, displayNote } from "./noteDisplay.js";
 
@@ -54,6 +54,7 @@ function buildHeader({ displayName, isOwner, noteWrapper, editable, songRow, isN
     function enterEditMode() {
         state.inEditMode = true;
         noteWrapper.classList.add("editing");
+        editable.classList.add("editing");
         actionMenu.style.display = "flex";
         editable.contentEditable = true;
         label.style.display = "none";
@@ -81,6 +82,7 @@ function buildHeader({ displayName, isOwner, noteWrapper, editable, songRow, isN
         actionMenu.style.display = "none";
         menu.style.display = "block";
         noteWrapper.classList.remove("editing");
+        editable.classList.remove("editing");
 
         state.isCreatingNote = false;
         state.inEditMode = false;
@@ -117,6 +119,7 @@ function buildHeader({ displayName, isOwner, noteWrapper, editable, songRow, isN
             editable.innerText = originalText;
             editable.contentEditable = false;
             noteWrapper.classList.remove("editing");
+            editable.classList.remove("editing");
             actionMenu.style.display = "none";
             menu.style.display = "block";
             label.style.display = "block";
@@ -163,6 +166,28 @@ function buildEditable(text) {
     const editable = createElementWithClass("div", "spotify-note-text");
     editable.contentEditable = false;
     editable.innerText = text || "";
+
+    editable.addEventListener("keydown", (e) => {
+        const lineHeight = parseFloat(getComputedStyle(editable).lineHeight);
+        const maxHeight = lineHeight * 3;
+
+        const allowedKeys = [
+            "Backspace", "Delete", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"
+        ];
+
+        if (allowedKeys.includes(e.key)) return;
+
+        // Temporarily allow the key, then block it next frame if needed
+        requestAnimationFrame(() => {
+            if (editable.scrollHeight > editable.clientHeight) {
+                e.preventDefault();
+                // Remove the last character (simplest rollback)
+                editable.innerText = editable.innerText.slice(0, -1);
+                placeCaretAtEnd(editable);
+            }
+        });
+    });
+
     return editable;
 }
 
