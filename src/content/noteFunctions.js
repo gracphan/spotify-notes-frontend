@@ -6,7 +6,7 @@ import { getCurrentPlaylistName, getSongIdFromRow, getSongNameFromRow, removeCur
 export function saveNote(songRow, text, visibility) {
     const playlistName = getCurrentPlaylistName();
     const songId = getSongIdFromRow(songRow);
-    const songName = "Song name doesn't work :(";//getSongNameFromRow(songRow);
+    const songName = getSongNameFromRow(songRow);
     if (!state.playlistId || !songId) return;
 
     chrome.storage.local.get(["firebase_uid", "spotify_display_name"], (result) => {

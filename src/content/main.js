@@ -35,7 +35,7 @@ document.addEventListener('click', (event) => {
     const songRow = event.target.closest('div[data-testid="tracklist-row"]');
     if (!songRow) return;
     
-    const isCollaborator = state.collaboratorCache.some(userId => userId === state.currentUserId);
+    const isCollaborator = state.collaboratorCache.includes(state.currentUserId);
     if (!isCollaborator) return;
     addNewNote(songRow);
 });

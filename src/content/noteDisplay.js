@@ -1,5 +1,5 @@
 import { state } from "./globals.js";
-import { getSongIdFromRow, getScrollParent } from "./utils.js";
+import { getSongIdFromRow, getScrollParent, getSongNameFromRow } from "./utils.js";
 import { buildMegaWrapper, createNote, positionNoteAboveRow, showAlreadyExistsMessage } from "./noteRenderer.js";
 
 // Sets up editor to create new note
@@ -100,14 +100,12 @@ export function displayNote(songRow, text, displayName, noteOwnerId, isNew, visi
 // Show note for a given song row
 export function showNoteOnHover(songRow) {
     if (state.isHoveringNote || state.inEditMode || state.isCreatingNote) {
-        console.log("cannot show note on hover");
         return;
     }
-    console.log("showing note on hover");
+    const songName = getSongNameFromRow(songRow);
 
     // Already showing note for this row
     if (state.notesMap.has(songRow)) {
-        console.log("Already showing note for this row");
         return;
     }
 

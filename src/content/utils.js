@@ -20,9 +20,14 @@ export function getSongIdFromRow(songRow) {
 }
 
 export function getSongNameFromRow(songRow) {
-    const nameElement = songRow.querySelector('[data-testid="track-name"]');
-    return nameElement ? nameElement.textContent.trim() : null;
+    const link = songRow.querySelector('a[data-testid="internal-track-link"]');
+    if (!link) return null;
+
+    const nameDiv = link.querySelector('div[data-encore-id="text"]');
+    return nameDiv ? nameDiv.textContent.trim() : null;
 }
+
+
 
 export function getScrollParent(el) {
     while (el && el !== document.body) {
