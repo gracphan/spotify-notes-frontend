@@ -79,7 +79,6 @@ export function displayNote(songRow, text, displayName, noteOwnerId, isNew, visi
         scrollParent.addEventListener("scroll", () => {
             const mapEntry = state.notesMap.get(state.currentSongRow);
             const currentWrapper = mapEntry?.megaWrapper;
-            const warningMessage = mapEntry.warningMessage;
 
             // Position current note
             if (currentWrapper && document.body.contains(currentWrapper)) {
@@ -88,14 +87,17 @@ export function displayNote(songRow, text, displayName, noteOwnerId, isNew, visi
                 });
             }
 
+            
             // Position fading note
             if (state.fadingWrapper && document.body.contains(state.fadingWrapper)) {
                 requestAnimationFrame(() => {
                     positionNoteAboveRow(state.fadingWrapper, state.fadingRow);
                 });
             }
-            if (warningMessage && currentWrapper && document.body.contains(currentWrapper)) {
+
+            if (mapEntry.warningMessage && currentWrapper && document.body.contains(currentWrapper)) {
                 const rect = currentWrapper.getBoundingClientRect();
+                const warningMessage = mapEntry.warningMessage;
                 warningMessage.style.left = `${rect.left + window.scrollX}px`;
                 warningMessage.style.top = `${rect.top + window.scrollY - warningMessage.offsetHeight - 8}px`;
             }
@@ -205,9 +207,9 @@ export function hideNote(songRow) {
             mapEntry.warningMessage = null;
         }
         
-        if (state.fadingWrapper === megaWrapper) {
+        if (state.fadingWrapper) {
             state.fadingWrapper = null;
             state.fadingRow = null;
         }
-    }, 700);
+    }, 2000);
 }

@@ -30,7 +30,6 @@ function buildHeader({ displayName, isOwner, noteWrapper, editable, songRow, isN
 
     saveBtn.style.display = "none";
     cancelBtn.style.display = "none";
-    deleteBtn.style.marginLeft = "10px";
 
     let originalText = editable.innerText;
     let originalVisibility = isPublic;
@@ -168,8 +167,8 @@ function buildEditable(text) {
     editable.innerText = text || "";
 
     editable.addEventListener("keydown", (e) => {
-        const lineHeight = parseFloat(getComputedStyle(editable).lineHeight);
-        const maxHeight = lineHeight * 3;
+        //const lineHeight = parseFloat(getComputedStyle(editable).lineHeight);
+        //const maxHeight = lineHeight * 3;
 
         const allowedKeys = [
             "Backspace", "Delete", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"
@@ -233,12 +232,10 @@ function onNoteMouseEnter(songRow) {
         mapEntry.hideTimeout = null;
         mapEntry.megaWrapper.style.opacity = "1";
         state.isHoveringNote = true;
-        console.log("mouseenter");
     }
 }
 
 function onNoteMouseLeave(event, songRow) {
-    console.log("mouseleave");
     if (state.inEditMode || state.isCreatingNote) return;
     
     const toElement = event.relatedTarget;
@@ -262,7 +259,6 @@ function onNoteMouseLeave(event, songRow) {
 
     clearTimeout(mapEntry.hideTimeout);
     mapEntry.hideTimeout = setTimeout(() => {
-        console.log("hiding note from mouse leave");
         hideNote(songRow); // triggers fading
     }, 100);
 }
