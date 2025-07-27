@@ -87,7 +87,6 @@ export function displayNote(songRow, text, displayName, noteOwnerId, isNew, visi
                 });
             }
 
-            
             // Position fading note
             if (state.fadingWrapper && document.body.contains(state.fadingWrapper)) {
                 requestAnimationFrame(() => {
@@ -95,7 +94,7 @@ export function displayNote(songRow, text, displayName, noteOwnerId, isNew, visi
                 });
             }
 
-            if (mapEntry.warningMessage && currentWrapper && document.body.contains(currentWrapper)) {
+            if (mapEntry && mapEntry.warningMessage && currentWrapper && document.body.contains(currentWrapper)) {
                 const rect = currentWrapper.getBoundingClientRect();
                 const warningMessage = mapEntry.warningMessage;
                 warningMessage.style.left = `${rect.left + window.scrollX}px`;

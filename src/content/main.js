@@ -1,5 +1,3 @@
-// import eventlisteners noteDisplay
-
 import { state } from "./globals.js";
 import { showNoteOnHover, addNewNote, hideNote } from "./noteDisplay.js";
 import { positionNoteAboveRow } from "./noteRenderer.js";
@@ -12,21 +10,42 @@ chrome.storage.local.get(["firebase_uid", "spotify_display_name"], (result) => {
     state.currentUserDisplayName = result.spotify_display_name;
 });
 
-// When page loads, get users in playlist
-state.playlistId = getCurrentPlaylistId();
-chrome.runtime.sendMessage(
-    { action: "fetchCollaborators", playlistId: state.playlistId },
-    (response) => {
-        if (response?.success) {
-            const userIds = response.userIds;
-            state.collaboratorCache = userIds;
-            console.log("Fetched collaborators:", userIds);
-        } else {
-            console.warn("No collaborators found or failed to fetch:", response?.error);
-            state.collaboratorCache = [];
-        }
+function fetchCollaborators() {
+    const newId = getCurrentPlaylistId();
+    if (newId && newId !== state.playlistId) {
+        state.playlistId = newId;
+
+        chrome.runtime.sendMessage(
+            { action: "fetchCollaborators", playlistId: newId },
+            (response) => {
+                if (response?.success) {
+                    const userIds = response.userIds;
+                    state.collaboratorCache = userIds;
+                    console.log("Fetched collaborators:", userIds);
+                } else {
+                    console.warn("No collaborators found or failed to fetch:", response?.error);
+                    state.collaboratorCache = [];
+                }
+            }
+        );
     }
-)
+}
+
+// Watch for URL changes
+function onUrlChange(callback) {
+    let currentUrl = location.href;
+    const observer = new MutationObserver(() => {
+        if (location.href !== currentUrl) {
+            currentUrl = location.href;
+            callback();
+        }
+    });
+    observer.observe(document, { subtree: true, childList: true });
+}
+
+fetchCollaborators();
+
+onUrlChange(fetchCollaborators);
 
 // Ctrl + click to show note editor
 document.addEventListener('click', (event) => {
@@ -35,8 +54,8 @@ document.addEventListener('click', (event) => {
     const songRow = event.target.closest('div[data-testid="tracklist-row"]');
     if (!songRow) return;
     
-    const isCollaborator = state.collaboratorCache.includes(state.currentUserId);
-    if (!isCollaborator) return;
+    //const isCollaborator = state.collaboratorCache.includes(state.currentUserId);
+    //if (!isCollaborator) return;
     addNewNote(songRow);
 });
 
