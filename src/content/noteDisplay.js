@@ -62,14 +62,14 @@ export function displayNote(songRow, text, displayName, noteOwnerId, isNew, visi
     megaWrapper.appendChild(noteWrapper);
 
     noteWrapper.style.display = "block";
-    state.currentNote = noteWrapper;
+    state.currentNote = megaWrapper;
 
     requestAnimationFrame(() => {
         noteWrapper.style.opacity = "1";
     });
 
     // Update state
-    state.currentNote = noteWrapper;
+    state.currentNote = megaWrapper;
     state.currentSongRow = songRow;
     state.notesMap.set(songRow, { megaWrapper, activeNote: noteWrapper, hideTimeout });
 
@@ -88,9 +88,9 @@ export function displayNote(songRow, text, displayName, noteOwnerId, isNew, visi
             }
 
             // Position fading note
-            if (state.fadingWrapper && document.body.contains(state.fadingWrapper)) {
+            if (state.fadingNote && document.body.contains(state.fadingNote)) {
                 requestAnimationFrame(() => {
-                    positionNoteAboveRow(state.fadingWrapper, state.fadingRow);
+                    positionNoteAboveRow(state.fadingNote, state.fadingRow);
                 });
             }
 
@@ -108,12 +108,13 @@ export function displayNote(songRow, text, displayName, noteOwnerId, isNew, visi
 // Show note for a given song row
 export function showNoteOnHover(songRow) {
     if (state.isHoveringNote || state.inEditMode || state.isCreatingNote) {
+        console.log("isHoveringNote");
         return;
     }
-    const songName = getSongNameFromRow(songRow);
 
-    // Already showing note for this row
+    // Already showing note for this row or note for this row is already fading
     if (state.notesMap.has(songRow)) {
+        console.log("already has note for songrow");
         return;
     }
 
@@ -182,12 +183,10 @@ export function hideNote(songRow) {
     // Clear existing to avoid duplicates
     clearTimeout(mapEntry.hideTimeout);
 
-    state.fadingWrapper = megaWrapper;
+    state.fadingNote = megaWrapper;
     state.fadingRow = songRow;
 
-    // Remove from state so hover can trigger again
-    state.notesMap.delete(songRow);
-    if (state.currentNote === activeNote) state.currentNote = null;
+    if (state.currentNote === megaWrapper) state.currentNote = null;
     if (state.currentSongRow === songRow) state.currentSongRow = null;
     if (state.lastHoveredRow === songRow) state.lastHoveredRow = null;
 
@@ -195,6 +194,8 @@ export function hideNote(songRow) {
     state.isHoveringNote = false;
     state.isCreatingNote = false;
     state.inEditMode = false;
+
+    state.notesMap.delete(songRow);
 
     // Allow fade animation before removing from DOM
     mapEntry.hideTimeout = setTimeout(() => {
@@ -205,10 +206,9 @@ export function hideNote(songRow) {
             mapEntry.warningMessage.remove();
             mapEntry.warningMessage = null;
         }
-        
         if (state.fadingWrapper) {
             state.fadingWrapper = null;
             state.fadingRow = null;
         }
-    }, 2000);
+    }, 300);
 }

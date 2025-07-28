@@ -66,11 +66,13 @@ document.addEventListener("mouseenter", (event) => {
     if (!(target instanceof Element)) return;
 
     const songRow = target.closest('div[data-testid="tracklist-row"]');
-    if (!songRow || target !== songRow) return;
+    if (!songRow) return;
 
-    if (state.lastHoveredRow === songRow) return;
+    if (state.lastHoveredRow === songRow) {
+        return;
+    }
+
     state.lastHoveredRow = songRow;
-
     showNoteOnHover(songRow);
 }, true);
 
@@ -100,14 +102,15 @@ document.addEventListener("mouseleave", (event) => {
 
     // If note is already gone or faded, skip hiding again
     const mapEntry = state.notesMap.get(songRow);
-    if (!mapEntry || !mapEntry.megaWrapper || mapEntry.megaWrapper.style.opacity === "0") return;
+    if (!mapEntry) {
+        console.log("note is already gone");
+        return;
+    }
 
+    state.lastHoveredRow = null;
     delete songRow.dataset._noteHovered;
     hideNote(songRow);
 
-    if (state.lastHoveredRow === songRow) {
-        state.lastHoveredRow = null;
-    }
 }, true);
 
 

@@ -253,9 +253,13 @@ function onNoteMouseLeave(event, songRow) {
     }
     
     const mapEntry = state.notesMap.get(songRow);
-    if (!mapEntry) return;
+    if (!mapEntry) {
+        console.log("onNoteMouseLeave not working bc no map entry");
+        return;
+    }
 
     state.isHoveringNote = false;
+    state.lastHoveredRow = null;
 
     clearTimeout(mapEntry.hideTimeout);
     mapEntry.hideTimeout = setTimeout(() => {
