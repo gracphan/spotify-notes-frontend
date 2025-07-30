@@ -52,6 +52,7 @@ const getSpotifyToken = async (code) => {
     return data.access_token;
 };
 
+// Returns userId and displayName
 const getUserProfile = async () => {
     const { access_token } = await new Promise(resolve =>
         chrome.storage.local.get(["access_token"], resolve)
@@ -71,10 +72,10 @@ const getUserProfile = async () => {
     if (response.ok) {
         const userId = data.id;
         const displayName = data.display_name;
-        
+
         // Sync with backend
         try {
-            const res = await fetch("https://spotify-notes-backend-jpat.onrender.com/users/sync-profile", { 
+            const res = await fetch("https://spotify-notes-backend-jpat.onrender.com/users/sync-profile", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ userId, displayName })
@@ -88,7 +89,7 @@ const getUserProfile = async () => {
             } else {
                 console.warn("Sync worked but no lastFetched returned:", data);
             }
-            
+
         } catch (err) {
             console.error("Failed to sync user profile:", err);
         }
@@ -105,10 +106,9 @@ const checkLoginStatus = () => {
 
         if (firebaseUid) {
             console.log("Firebase UID already stored");
-            // Optionally: check token expiration or proceed to use the app
         } else {
             console.log("Firebase UID missing — triggering Spotify auth...");
-            startSpotifyAuth(); // Call your full auth flow if needed
+            startSpotifyAuth();
         }
     });
 }
@@ -169,7 +169,7 @@ const startSpotifyAuth = async () => {
 // Entry point
 checkLoginStatus();
 
-// Fetches backend to save note
+// Backend endpoint to save, delete, fetch note
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.action === "saveNote") {
         fetch("https://spotify-notes-backend-jpat.onrender.com/notes", {
@@ -215,19 +215,57 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         return true;
     }
 
-    if (message.action === "fetchCollaborators") {
+    if (message.action === "fetchPlaylistInfo") {
         const { playlistId } = message;
 
-        fetch(`https://spotify-notes-backend-jpat.onrender.com/users/playlist-collaborators/${playlistId}`)
-            .then(res => res.json())
-            .then(data => {
+        fetch(`https://spotify-notes-backend-jpat.onrender.com/users/playlist-info/${playlistId}`)
+            .then((res) => res.json())
+            .then((data) => {
+                const ownerId = data.ownerId || null;
                 const userIds = data.userIds || [];
-                sendResponse({ success: true, userIds });
+                sendResponse({ success: true, ownerId, userIds });
             })
             .catch(err => {
                 sendResponse({ success: false, error: err.message });
             });
-        
+
         return true;
     }
+
+    // If playlist isn't documented yet, call API for info
+    if (message.action === "forceFetchPlaylistInfo") {
+        const { playlistId } = message;
+
+        chrome.storage.local.get("access_token", (result) => {
+            const accessToken = result["access_token"];
+
+            if (!accessToken) {
+                console.error("Missing access token");
+                sendResponse({ success: false, error: "Missing access token" });
+                return;
+            }
+
+            fetch(`https://api.spotify.com/v1/playlists/${playlistId}`, {
+                headers: { Authorization: `Bearer ${accessToken}` },
+            })
+                .then((res) => {
+                    if (!res.ok) {
+                        throw new Error("Spotify fetch failed");
+                    }
+                    return res.json();
+                })
+                .then((data) => {
+                    const ownerId = data.owner?.id;
+
+                    sendResponse({ success: true, ownerId });
+                })
+                .catch((err) => {
+                    console.error("Spotify API error:", err);
+                    sendResponse({ success: false, error: err.message });
+                });
+        });
+
+        return true;
+    }
+
 });

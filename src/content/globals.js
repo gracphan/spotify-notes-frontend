@@ -2,7 +2,11 @@
 export const state = {
     currentUserId: null,
     currentUserDisplayName: null,
+    
     playlistId: null,
+    playlistName: null,
+    playlistOwnerId: null,
+
     currentNote: null, // Tracks which note is currently being displayed
     currentSongRow: null,
     fadingNote: null,

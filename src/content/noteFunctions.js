@@ -1,10 +1,11 @@
 // Description: Handles saving, deleting, and editing notes
 
 import { state } from "./globals.js";
-import { getCurrentPlaylistName, getSongIdFromRow, getSongNameFromRow, removeCurrentNoteIfAny } from "./utils.js";
+import { getSongIdFromRow, getSongNameFromRow, removeCurrentNoteIfAny } from "./utils.js";
 
-export function saveNote(songRow, text, visibility) {
-    const playlistName = getCurrentPlaylistName();
+export function saveNote(songRow, text) {
+    const playlistName = state.playlistName;
+    console.log("PlaylistName:", playlistName);
     const songId = getSongIdFromRow(songRow);
     const songName = getSongNameFromRow(songRow);
     if (!state.playlistId || !songId) return;
@@ -16,7 +17,7 @@ export function saveNote(songRow, text, visibility) {
             console.error("No Firebase UID found in storage");
             return;
         }
-        const noteObj = { userId, playlistId: state.playlistId, playlistName, songId, songName, text, visibility };
+        const noteObj = { userId, playlistId: state.playlistId, playlistName, songId, songName, text };
         console.log("Saving note:", noteObj);
 
         chrome.runtime.sendMessage({ action: "saveNote", data: noteObj }, (response) => {
@@ -24,7 +25,7 @@ export function saveNote(songRow, text, visibility) {
                 console.log("Note saved!");
                 // Update cache
                 const cacheKey = `${state.playlistId}::${songId}`;
-                const newNote = { displayName, text, visibility, userId };
+                const newNote = { displayName, text, userId };
                 let cacheEntry = state.noteCache[cacheKey];
 
                 // If cache does not have array for song, create

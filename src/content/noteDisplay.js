@@ -26,12 +26,11 @@ export function addNewNote(songRow) {
 
     dispName = state.currentUserDisplayName;
     userId = state.currentUserId;
-    displayNote(songRow, "", dispName, userId, true, "public");
+    displayNote(songRow, "", dispName, userId, true);
 }
 
-export function displayNote(songRow, text, displayName, noteOwnerId, isNew, visibility) {
+export function displayNote(songRow, text, displayName, noteOwnerId, isNew) {
     const isOwner = (noteOwnerId === state.currentUserId);
-    const isPublic = (visibility === "public");
 
     // Find or create megaWrapper
     let mapEntry = state.notesMap.get(songRow);
@@ -58,7 +57,7 @@ export function displayNote(songRow, text, displayName, noteOwnerId, isNew, visi
     }
 
     // Create note wrapper
-    const { noteWrapper } = createNote(text, displayName, songRow, isOwner, isNew, isPublic);
+    const { noteWrapper } = createNote(text, displayName, songRow, isOwner, isNew);
     megaWrapper.appendChild(noteWrapper);
 
     noteWrapper.style.display = "block";
@@ -130,7 +129,7 @@ export function showNoteOnHover(songRow) {
         if (notesForSong.length > 0) {
             const activeNote = notesForSong[activeIndex];
 
-            displayNote(songRow, activeNote.text, activeNote.displayName, activeNote.userId, isNew = false, activeNote.visibility);
+            displayNote(songRow, activeNote.text, activeNote.displayName, activeNote.userId, false);
             return;
         }
         else if (notesForSong.length === 0) {
@@ -164,7 +163,7 @@ export function showNoteOnHover(songRow) {
                     cacheEntry.activeIndex = notesForSong.length - 1;
 
                     const noteData = notesForSong[cacheEntry.activeIndex];
-                    displayNote(songRow, noteData.text, noteData.displayName, noteData.userId, false, noteData.visibility);
+                    displayNote(songRow, noteData.text, noteData.displayName, noteData.userId, false);
                 }
             }
         });

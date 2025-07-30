@@ -14,7 +14,7 @@ export function buildMegaWrapper(songRow) {
     return megaWrapper;
 }
 
-function buildHeader({ displayName, isOwner, noteWrapper, editable, songRow, isNew, isPublic }) {
+function buildHeader({ displayName, isOwner, noteWrapper, editable, songRow, isNew }) {
     const label = createElementWithClass("div", "spotify-note-label");
     label.textContent = displayName;
 
@@ -26,28 +26,10 @@ function buildHeader({ displayName, isOwner, noteWrapper, editable, songRow, isN
     const cancelBtn = createButton("Cancel", () => cancelChanges());
     const deleteBtn = createButton("Delete", () => deleteNoteFromButton());
 
-    const visibilityIcon = createElementWithClass("div", "spotify-note-visibility-icon");
-
     saveBtn.style.display = "none";
     cancelBtn.style.display = "none";
 
     let originalText = editable.innerText;
-    let originalVisibility = isPublic;
-
-    // Visibility icon
-    function updateIcon() {
-        while (visibilityIcon.firstChild) {
-            visibilityIcon.removeChild(visibilityIcon.firstChild);
-        }
-        const svg = createLockIcon(isPublic);
-        visibilityIcon.appendChild(svg);
-        visibilityIcon.title = isPublic ? "public" : "private";
-    }
-
-    visibilityIcon.addEventListener("click", () => {
-        isPublic = !isPublic;
-        updateIcon();
-    });
 
     // Shows save/cancel buttons
     function enterEditMode() {
@@ -57,7 +39,6 @@ function buildHeader({ displayName, isOwner, noteWrapper, editable, songRow, isN
         actionMenu.style.display = "flex";
         editable.contentEditable = true;
         label.style.display = "none";
-        updateIcon();
         editable.focus();
         toggleButtons({ showEditDel: false, showSaveCancel: true });
     }
@@ -70,9 +51,9 @@ function buildHeader({ displayName, isOwner, noteWrapper, editable, songRow, isN
     function saveChanges() {
         const newText = editable.innerText.trim();
 
-        // Allow save if text or visibility has changed
-        if ((newText && newText !== originalText) || (isPublic !== originalVisibility)) {
-            saveNote(songRow, newText, visibilityIcon.title);
+        // Allow save if text has changed
+        if (newText && newText !== originalText) {
+            saveNote(songRow, newText);
             originalText = newText;
         }
 
@@ -112,7 +93,7 @@ function buildHeader({ displayName, isOwner, noteWrapper, editable, songRow, isN
                 if (nextIndex >= notesForSong.length) nextIndex = 0;
                 cacheEntry.activeIndex = nextIndex;
                 const nextNote = notes[nextIndex];
-                displayNote(songRow, nextNote.text, nextNote.displayName, nextNote.userId, false, nextNote.visibility);
+                displayNote(songRow, nextNote.text, nextNote.displayName, nextNote.userId, false);
             }
         } else {
             editable.innerText = originalText;
@@ -131,10 +112,9 @@ function buildHeader({ displayName, isOwner, noteWrapper, editable, songRow, isN
         deleteBtn.style.display = showEditDel ? "inline" : "none";
         saveBtn.style.display = showSaveCancel ? "inline" : "none";
         cancelBtn.style.display = showSaveCancel ? "inline" : "none";
-        visibilityIcon.style.display = showSaveCancel ? "inline" : "none";
     }
 
-    actionMenu.append(editBtn, saveBtn, cancelBtn, deleteBtn, visibilityIcon);
+    actionMenu.append(editBtn, saveBtn, cancelBtn, deleteBtn);
 
     const menu = createElementWithClass("div", "spotify-note-menu");
     menu.textContent = "• • •";
@@ -190,12 +170,12 @@ function buildEditable(text) {
     return editable;
 }
 
-export function createNote(text, displayName, songRow, isOwner, isNew, isPublic) {
+export function createNote(text, displayName, songRow, isOwner, isNew) {
     const noteWrapper = createElementWithClass("div", "spotify-note-wrapper");
     const note = createElementWithClass("div", "spotify-note");
 
     const editable = buildEditable(text);
-    const header = buildHeader({ displayName, isOwner, noteWrapper, editable, songRow, isNew, isPublic });
+    const header = buildHeader({ displayName, isOwner, noteWrapper, editable, songRow, isNew });
 
     const hoverBridge = createElementWithClass("div", "spotify-note-hover-bridge");
 

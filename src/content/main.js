@@ -1,7 +1,7 @@
 import { state } from "./globals.js";
 import { showNoteOnHover, addNewNote, hideNote } from "./noteDisplay.js";
 import { positionNoteAboveRow } from "./noteRenderer.js";
-import { getCurrentPlaylistId } from "./utils.js";
+import { getCurrentPlaylistId, getCurrentPlaylistName } from "./utils.js";
 console.log("Spotify Notes extension loaded!");
 
 // Get userId and displayName of current user
@@ -10,17 +10,24 @@ chrome.storage.local.get(["firebase_uid", "spotify_display_name"], (result) => {
     state.currentUserDisplayName = result.spotify_display_name;
 });
 
+// TODO: link getPlaylistInfo() and set in state
 function fetchCollaborators() {
+    console.log("Fetching collaborators");
+    state.playlistName = getCurrentPlaylistName();
+    console.log("Playlist name:", state.playlistName);
     const newId = getCurrentPlaylistId();
     if (newId && newId !== state.playlistId) {
         state.playlistId = newId;
 
         chrome.runtime.sendMessage(
-            { action: "fetchCollaborators", playlistId: newId },
+            { action: "fetchPlaylistInfo", playlistId: newId },
             (response) => {
                 if (response?.success) {
+                    const ownerId = response.ownerId;
                     const userIds = response.userIds;
+                    state.playlistOwnerId = ownerId;
                     state.collaboratorCache = userIds;
+                    console.log("Fetched playlist owner:", ownerId);
                     console.log("Fetched collaborators:", userIds);
                 } else {
                     console.warn("No collaborators found or failed to fetch:", response?.error);
@@ -53,10 +60,32 @@ document.addEventListener('click', (event) => {
 
     const songRow = event.target.closest('div[data-testid="tracklist-row"]');
     if (!songRow) return;
-    
-    //const isCollaborator = state.collaboratorCache.includes(state.currentUserId);
-    //if (!isCollaborator) return;
-    addNewNote(songRow);
+
+    const playlistId = state.playlistId;
+    console.log("playlistId:", playlistId);
+    if (!playlistId) return;
+
+    // If we don't have the owner ID yet, fetch it
+    if (!state.playlistOwnerId) {
+        chrome.runtime.sendMessage(
+            {
+                action: "forceFetchPlaylistInfo",
+                playlistId: playlistId
+            },
+            (response) => {
+                if (response.success) {
+                    console.log("Playlist Owner ID:", response.ownerId);
+                    state.playlistOwnerId = response.ownerId;
+                } else {
+                    console.error("Error fetching playlist info:", response.error);
+                }
+            }
+        );
+    } else {
+        if (state.currentUserId === state.playlistOwnerId) {
+            addNewNote(songRow);
+        }
+    }
 });
 
 // ------- EVENT LISTENERS -------
