@@ -79,7 +79,7 @@ export function removeCurrentNoteIfAny() {
     state.currentSongRow = null;
     state.isHoveringNote = false;
 }
-
+/*
 function createArrowIcon(isUp) {
     const svgNS = "http://www.w3.org/2000/svg";
 
@@ -153,7 +153,7 @@ export function createArrowContainer(songRow) {
 
     return arrowContainer;
 }
-
+*/
 export function placeCaretAtEnd(el) {
     const range = document.createRange();
     const sel = window.getSelection();

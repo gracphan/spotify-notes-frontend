@@ -1,5 +1,5 @@
 import { state } from "./globals.js";
-import { getSongIdFromRow, getScrollParent, getSongNameFromRow } from "./utils.js";
+import { getSongIdFromRow, getScrollParent } from "./utils.js";
 import { buildMegaWrapper, createNote, positionNoteAboveRow, showAlreadyExistsMessage } from "./noteRenderer.js";
 
 // Sets up editor to create new note

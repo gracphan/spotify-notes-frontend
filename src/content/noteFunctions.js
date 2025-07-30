@@ -1,54 +1,55 @@
 // Description: Handles saving, deleting, and editing notes
 
 import { state } from "./globals.js";
-import { getSongIdFromRow, getSongNameFromRow, removeCurrentNoteIfAny } from "./utils.js";
+import { getCurrentPlaylistName, getSongIdFromRow, getSongNameFromRow, removeCurrentNoteIfAny } from "./utils.js";
 
 export function saveNote(songRow, text) {
-    const playlistName = state.playlistName;
-    console.log("PlaylistName:", playlistName);
+    const playlistName = getCurrentPlaylistName();
+    console.log("Playlist name:", playlistName);
     const songId = getSongIdFromRow(songRow);
     const songName = getSongNameFromRow(songRow);
-    if (!state.playlistId || !songId) return;
+    const playlistId = state.playlistId;
+    if (!playlistId || !songId) return;
 
-    chrome.storage.local.get(["firebase_uid", "spotify_display_name"], (result) => {
-        const userId = result.firebase_uid;
-        const displayName = result.spotify_display_name;
-        if (!userId) {
-            console.error("No Firebase UID found in storage");
-            return;
-        }
-        const noteObj = { userId, playlistId: state.playlistId, playlistName, songId, songName, text };
-        console.log("Saving note:", noteObj);
+    const userId = state.currentUserId;
+    const displayName = state.currentUserDisplayName;
+    const playlistOwnerId = state.playlistOwnerId;
+    
+    if (!userId) {
+        console.error("No Firebase UID found in storage");
+        return;
+    }
+    const noteObj = { userId, playlistId, playlistName, songId, songName, text, playlistOwnerId };
+    console.log("Saving note:", noteObj);
 
-        chrome.runtime.sendMessage({ action: "saveNote", data: noteObj }, (response) => {
-            if (response?.success) {
-                console.log("Note saved!");
-                // Update cache
-                const cacheKey = `${state.playlistId}::${songId}`;
-                const newNote = { displayName, text, userId };
-                let cacheEntry = state.noteCache[cacheKey];
+    chrome.runtime.sendMessage({ action: "saveNote", data: noteObj }, (response) => {
+        if (response?.success) {
+            console.log("Note saved!");
+            // Update cache
+            const cacheKey = `${state.playlistId}::${songId}`;
+            const newNote = { displayName, text, userId };
+            let cacheEntry = state.noteCache[cacheKey];
 
-                // If cache does not have array for song, create
-                if (!cacheEntry) {
-                    cacheEntry = { notesForSong: [], activeIndex: 0 };
-                    state.noteCache[cacheKey] = cacheEntry;
-                }
-
-                const { notesForSong, activeIndex } = cacheEntry;
-                const existingIndex = notesForSong.findIndex(note => note.userId === userId);
-                // If user already has note, update it
-                if (existingIndex !== -1) {
-                    notesForSong[existingIndex] = newNote;
-                } else { // Otherwise add to the end of 
-                    notesForSong.push(newNote);
-                }
-                const nextIndex = (activeIndex + 1) % notesForSong.length;
-                cacheEntry.activeIndex = nextIndex;
-            } else {
-                console.error("Failed to save note:", response?.error);
+            // If cache does not have array for song, create
+            if (!cacheEntry) {
+                cacheEntry = { notesForSong: [], activeIndex: 0 };
+                state.noteCache[cacheKey] = cacheEntry;
             }
-        })
-    });
+
+            const { notesForSong, activeIndex } = cacheEntry;
+            const existingIndex = notesForSong.findIndex(note => note.userId === userId);
+            // If user already has note, update it
+            if (existingIndex !== -1) {
+                notesForSong[existingIndex] = newNote;
+            } else { // Otherwise add to the end of 
+                notesForSong.push(newNote);
+            }
+            const nextIndex = (activeIndex + 1) % notesForSong.length;
+            cacheEntry.activeIndex = nextIndex;
+        } else {
+            console.error("Failed to save note:", response?.error);
+        }
+    })
 }
 
 export function deleteNote(songRow) {

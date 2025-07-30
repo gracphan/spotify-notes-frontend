@@ -1,15 +1,15 @@
 import { state } from "./globals.js";
-import { createElementWithClass, createButton, createLockIcon, createArrowContainer, getSongIdFromRow, removeCurrentNoteIfAny, placeCaretAtEnd } from "./utils.js";
+import { createElementWithClass, createButton, getSongIdFromRow, removeCurrentNoteIfAny, placeCaretAtEnd } from "./utils.js";
 import { saveNote, deleteNote } from "./noteFunctions.js";
 import { hideNote, displayNote } from "./noteDisplay.js";
 
 export function buildMegaWrapper(songRow) {
     const megaWrapper = createElementWithClass("div", "spotify-note-mega-wrapper");
-    const arrowContainer = createArrowContainer(songRow);
-    megaWrapper.appendChild(arrowContainer);
+    //const arrowContainer = createArrowContainer(songRow);
+    //megaWrapper.appendChild(arrowContainer);
 
-    arrowContainer.addEventListener("mouseenter", () => onNoteMouseEnter(songRow));
-    arrowContainer.addEventListener("mouseleave", (event) => onNoteMouseLeave(event, songRow));
+    //arrowContainer.addEventListener("mouseenter", () => onNoteMouseEnter(songRow));
+    //arrowContainer.addEventListener("mouseleave", (event) => onNoteMouseLeave(event, songRow));
 
     return megaWrapper;
 }
@@ -225,7 +225,7 @@ function onNoteMouseLeave(event, songRow) {
         (
             toElement.closest(".spotify-note-wrapper") ||
             toElement.closest(".spotify-note-hover-bridge") ||
-            toElement.closest(".arrow-container") ||
+            //toElement.closest(".arrow-container") ||
             toElement.closest('div[data-testid="tracklist-row"]') === songRow
         )
     ) {

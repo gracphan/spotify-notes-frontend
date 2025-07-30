@@ -4,7 +4,6 @@ export const state = {
     currentUserDisplayName: null,
     
     playlistId: null,
-    playlistName: null,
     playlistOwnerId: null,
 
     currentNote: null, // Tracks which note is currently being displayed

@@ -24,6 +24,7 @@ const sha256 = async (plain) => {
     return crypto.subtle.digest("SHA-256", data);
 };
 
+// Exchanges one-time auth code for access_token and refresh_token
 const getSpotifyToken = async (code) => {
     const { code_verifier } = await new Promise(resolve =>
         chrome.storage.local.get(["code_verifier"], resolve)
@@ -45,12 +46,67 @@ const getSpotifyToken = async (code) => {
 
     const data = await response.json();
 
-    if (data.access_token) {
-        await chrome.storage.local.set({ access_token: data.access_token });
+    if (data.access_token && data.refresh_token) {
+        await chrome.storage.local.set({
+            access_token: data.access_token,
+            refresh_token: data.refresh_token,
+            token_timestamp: Date.now()
+        });
     }
 
     return data.access_token;
 };
+
+// Uses refresh_token to get new access_token when it expires
+const refreshAccessToken = async () => {
+    const { refresh_token } = await new Promise(resolve =>
+        chrome.storage.local.get(["refresh_token"], resolve)
+    );
+
+    if (!refresh_token) {
+        console.error("No refresh token available");
+        return null;
+    }
+
+    const body = new URLSearchParams({
+        client_id: clientId,
+        grant_type: "refresh_token",
+        refresh_token
+    });
+
+    const response = await fetch("https://accounts.spotify.com/api/token", {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body
+    });
+
+    const data = await response.json();
+
+    if (data.access_token) {
+        await chrome.storage.local.set({
+            access_token: data.access_token,
+            token_timestamp: Date.now()
+        });
+        return data.access_token;
+    } else {
+        console.error("Failed to refresh token", data);
+        return null;
+    }
+}
+
+// Checks if current token is expired and refreshes if needed
+const getValidAccessToken = async () => {
+    const { access_token, token_timestamp } = await new Promise(resolve =>
+        chrome.storage.local.get(["access_token", "token_timestamp"], resolve)
+    );
+
+    const isExpired = !access_token || (Date.now() - token_timestamp > 3600 * 1000);
+
+    if (isExpired) {
+        return await refreshAccessToken();
+    }
+    return access_token;
+}
 
 // Returns userId and displayName
 const getUserProfile = async () => {
@@ -221,9 +277,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         fetch(`https://spotify-notes-backend-jpat.onrender.com/users/playlist-info/${playlistId}`)
             .then((res) => res.json())
             .then((data) => {
-                const ownerId = data.ownerId || null;
+                const playlistOwnerId = data.playlistOwnerId || null;
                 const userIds = data.userIds || [];
-                sendResponse({ success: true, ownerId, userIds });
+                sendResponse({ success: true, playlistOwnerId, userIds });
             })
             .catch(err => {
                 sendResponse({ success: false, error: err.message });
@@ -234,10 +290,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
     // If playlist isn't documented yet, call API for info
     if (message.action === "forceFetchPlaylistInfo") {
-        const { playlistId } = message;
+        (async () => {
+            const { playlistId } = message;
 
-        chrome.storage.local.get("access_token", (result) => {
-            const accessToken = result["access_token"];
+            const accessToken = await getValidAccessToken();
 
             if (!accessToken) {
                 console.error("Missing access token");
@@ -245,27 +301,25 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
                 return;
             }
 
-            fetch(`https://api.spotify.com/v1/playlists/${playlistId}`, {
-                headers: { Authorization: `Bearer ${accessToken}` },
-            })
-                .then((res) => {
-                    if (!res.ok) {
-                        throw new Error("Spotify fetch failed");
-                    }
-                    return res.json();
-                })
-                .then((data) => {
-                    const ownerId = data.owner?.id;
-
-                    sendResponse({ success: true, ownerId });
-                })
-                .catch((err) => {
-                    console.error("Spotify API error:", err);
-                    sendResponse({ success: false, error: err.message });
+            try {
+                const res = await fetch(`https://api.spotify.com/v1/playlists/${playlistId}`, {
+                    headers: { Authorization: `Bearer ${accessToken}` },
                 });
-        });
+
+                if (!res.ok) {
+                    throw new Error("Spotify fetch failed");
+                }
+
+                const data = await res.json();
+                const playlistOwnerId = data.owner?.id;
+
+                sendResponse({ success: true, playlistOwnerId });
+            } catch (err) {
+                console.error("Spotify API error:", err);
+                sendResponse({ success: false, error: err.message });
+            }
+        })();
 
         return true;
     }
-
 });

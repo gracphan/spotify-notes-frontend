@@ -10,11 +10,8 @@ chrome.storage.local.get(["firebase_uid", "spotify_display_name"], (result) => {
     state.currentUserDisplayName = result.spotify_display_name;
 });
 
-// TODO: link getPlaylistInfo() and set in state
 function fetchCollaborators() {
     console.log("Fetching collaborators");
-    state.playlistName = getCurrentPlaylistName();
-    console.log("Playlist name:", state.playlistName);
     const newId = getCurrentPlaylistId();
     if (newId && newId !== state.playlistId) {
         state.playlistId = newId;
@@ -23,11 +20,11 @@ function fetchCollaborators() {
             { action: "fetchPlaylistInfo", playlistId: newId },
             (response) => {
                 if (response?.success) {
-                    const ownerId = response.ownerId;
+                    const playlistOwnerId = response.playlistOwnerId;
                     const userIds = response.userIds;
-                    state.playlistOwnerId = ownerId;
+                    state.playlistOwnerId = playlistOwnerId;
                     state.collaboratorCache = userIds;
-                    console.log("Fetched playlist owner:", ownerId);
+                    console.log("Fetched playlist owner:", playlistOwnerId);
                     console.log("Fetched collaborators:", userIds);
                 } else {
                     console.warn("No collaborators found or failed to fetch:", response?.error);
@@ -74,8 +71,11 @@ document.addEventListener('click', (event) => {
             },
             (response) => {
                 if (response.success) {
-                    console.log("Playlist Owner ID:", response.ownerId);
-                    state.playlistOwnerId = response.ownerId;
+                    console.log("Playlist Owner ID:", response.playlistOwnerId);
+                    state.playlistOwnerId = response.playlistOwnerId;
+                    if (state.currentUserId === state.playlistOwnerId) {
+                        addNewNote(songRow);
+                    }
                 } else {
                     console.error("Error fetching playlist info:", response.error);
                 }
@@ -122,8 +122,8 @@ document.addEventListener("mouseleave", (event) => {
         (
             toElement.closest("div[data-testid='tracklist-row']") === songRow ||
             toElement.closest(".spotify-note-wrapper") ||
-            toElement.closest(".spotify-note-hover-bridge") ||
-            toElement.closest(".arrow-container")
+            toElement.closest(".spotify-note-hover-bridge")
+            //toElement.closest(".arrow-container")
         )
     ) {
         return;
