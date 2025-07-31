@@ -8,7 +8,7 @@
       "https://open.spotify.com/*",
       "https://accounts.spotify.com/*",
       "https://api.spotify.com/*",
-      "https://spotify-notes-backend-jpat.onrender.com/*"],
+      "https://spotify-notes-backend-production.up.railway.app/*"],
     "content_scripts": [
       {
         "matches": ["https://open.spotify.com/*"],

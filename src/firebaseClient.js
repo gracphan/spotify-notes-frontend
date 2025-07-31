@@ -15,7 +15,7 @@ const auth = getAuth(app);
 
 export async function loginWithCustomToken(spotifyUserId) {
     try {
-        const response = await fetch("https://spotify-notes-backend-jpat.onrender.com/auth/custom-token", {
+        const response = await fetch("https://spotify-notes-backend-production.up.railway.app/auth/custom-token", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ spotifyUserId })
@@ -25,7 +25,7 @@ export async function loginWithCustomToken(spotifyUserId) {
         if (!token) throw new Error("No token returned");
 
         const userCredential = await signInWithCustomToken(auth, token);
-        console.log("Logged into Firebase with custom token:", userCredential.user.uid);
+        //console.log("Logged into Firebase with custom token:", userCredential.user.uid);
 
         return userCredential.user;
     } catch (err) {

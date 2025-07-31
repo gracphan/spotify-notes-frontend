@@ -5,7 +5,7 @@ import { getCurrentPlaylistName, getSongIdFromRow, getSongNameFromRow, removeCur
 
 export function saveNote(songRow, text) {
     const playlistName = getCurrentPlaylistName();
-    console.log("Playlist name:", playlistName);
+    //console.log("Playlist name:", playlistName);
     const songId = getSongIdFromRow(songRow);
     const songName = getSongNameFromRow(songRow);
     const playlistId = state.playlistId;
@@ -20,11 +20,11 @@ export function saveNote(songRow, text) {
         return;
     }
     const noteObj = { userId, playlistId, playlistName, songId, songName, text, playlistOwnerId };
-    console.log("Saving note:", noteObj);
+    //console.log("Saving note:", noteObj);
 
     chrome.runtime.sendMessage({ action: "saveNote", data: noteObj }, (response) => {
         if (response?.success) {
-            console.log("Note saved!");
+            //console.log("Note saved!");
             // Update cache
             const cacheKey = `${state.playlistId}::${songId}`;
             const newNote = { displayName, text, userId };
@@ -63,7 +63,7 @@ export function deleteNote(songRow) {
         return;
     }
 
-    console.log("Delete request for:", { userId, playlistId, songId });
+    //console.log("Delete request for:", { userId, playlistId, songId });
     chrome.runtime.sendMessage({
         action: "deleteNote",
         userId,

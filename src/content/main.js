@@ -11,7 +11,6 @@ chrome.storage.local.get(["firebase_uid", "spotify_display_name"], (result) => {
 });
 
 function fetchCollaborators() {
-    console.log("Fetching collaborators");
     const newId = getCurrentPlaylistId();
     if (newId && newId !== state.playlistId) {
         state.playlistId = newId;
@@ -24,8 +23,8 @@ function fetchCollaborators() {
                     const userIds = response.userIds;
                     state.playlistOwnerId = playlistOwnerId;
                     state.collaboratorCache = userIds;
-                    console.log("Fetched playlist owner:", playlistOwnerId);
-                    console.log("Fetched collaborators:", userIds);
+                    //console.log("Fetched playlist owner:", playlistOwnerId);
+                    //console.log("Fetched collaborators:", userIds);
                 } else {
                     console.warn("No collaborators found or failed to fetch:", response?.error);
                     state.collaboratorCache = [];
@@ -71,7 +70,7 @@ document.addEventListener('click', (event) => {
             },
             (response) => {
                 if (response.success) {
-                    console.log("Playlist Owner ID:", response.playlistOwnerId);
+                    //console.log("Playlist Owner ID:", response.playlistOwnerId);
                     state.playlistOwnerId = response.playlistOwnerId;
                     if (state.currentUserId === state.playlistOwnerId) {
                         addNewNote(songRow);
@@ -131,10 +130,7 @@ document.addEventListener("mouseleave", (event) => {
 
     // If note is already gone or faded, skip hiding again
     const mapEntry = state.notesMap.get(songRow);
-    if (!mapEntry) {
-        console.log("note is already gone");
-        return;
-    }
+    if (!mapEntry) return;
 
     state.lastHoveredRow = null;
     delete songRow.dataset._noteHovered;

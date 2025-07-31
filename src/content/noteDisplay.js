@@ -4,10 +4,7 @@ import { buildMegaWrapper, createNote, positionNoteAboveRow, showAlreadyExistsMe
 
 // Sets up editor to create new note
 export function addNewNote(songRow) {
-    if (state.isCreatingNote || state.inEditMode) {
-        console.log("Failed to add note: already creating or editing a note");
-        return;
-    }
+    if (state.isCreatingNote || state.inEditMode) return;
 
     // Check if note already exists from this user for this song
     const songId = getSongIdFromRow(songRow);
@@ -17,7 +14,6 @@ export function addNewNote(songRow) {
 
     const hasNoteFromUser = notes.some(note => note.userId === state.currentUserId);
     if (hasNoteFromUser) {
-        console.log("User already has note")
         showAlreadyExistsMessage(songRow);
         return;
     }
@@ -30,6 +26,7 @@ export function addNewNote(songRow) {
 }
 
 export function displayNote(songRow, text, displayName, noteOwnerId, isNew) {
+    // If current user is the author of the note being displayed
     const isOwner = (noteOwnerId === state.currentUserId);
 
     // Find or create megaWrapper
@@ -144,7 +141,6 @@ export function showNoteOnHover(songRow) {
     const { notesForSong } = cacheEntry;
 
     // Otherwise, fetch from backend
-    console.log("Fetching note from backend");
     // Iterate through collaborators
     for (const userId of state.collaboratorCache) {
         if (!userId) continue;
@@ -178,6 +174,9 @@ export function hideNote(songRow) {
     const { megaWrapper, activeNote } = mapEntry;
 
     megaWrapper.style.opacity = "0";
+    if (mapEntry.warningMessage) {
+        mapEntry.warningMessage.style.opacity = "0";
+    }
 
     // Clear existing to avoid duplicates
     clearTimeout(mapEntry.hideTimeout);
@@ -205,8 +204,8 @@ export function hideNote(songRow) {
             mapEntry.warningMessage.remove();
             mapEntry.warningMessage = null;
         }
-        if (state.fadingWrapper) {
-            state.fadingWrapper = null;
+        if (state.fadingNote) {
+            state.fadingNote = null;
             state.fadingRow = null;
         }
     }, 300);

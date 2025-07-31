@@ -228,7 +228,7 @@ checkLoginStatus();
 // Backend endpoint to save, delete, fetch note
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.action === "saveNote") {
-        fetch("https://spotify-notes-backend-jpat.onrender.com/notes", {
+        fetch("https://spotify-notes-backend-production.up.railway.app/notes", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(message.data),
@@ -243,7 +243,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.action === "fetchNote") {
         const { userId, playlistId, songId } = message;
 
-        fetch(`https://spotify-notes-backend-jpat.onrender.com/notes/${userId}/${playlistId}/${songId}`)
+        fetch(`https://spotify-notes-backend-production.up.railway.app/notes/${userId}/${playlistId}/${songId}`)
             .then((res) => res.json())
             .then((data) => sendResponse({ success: true, data }))
             .catch((err) => sendResponse({ success: false, error: err.message }));
@@ -253,7 +253,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
     if (message.action === "deleteNote") {
         const { userId, playlistId, songId } = message;
-        fetch(`https://spotify-notes-backend-jpat.onrender.com/notes/${userId}/${playlistId}/${songId}`, {
+        fetch(`https://spotify-notes-backend-production.up.railway.app/notes/${userId}/${playlistId}/${songId}`, {
             method: "DELETE"
         })
             .then(res => res.json().then(data => ({ ok: res.ok, data })))
@@ -274,7 +274,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.action === "fetchPlaylistInfo") {
         const { playlistId } = message;
 
-        fetch(`https://spotify-notes-backend-jpat.onrender.com/users/playlist-info/${playlistId}`)
+        fetch(`https://spotify-notes-backend-production.up.railway.app/users/playlist-info/${playlistId}`)
             .then((res) => res.json())
             .then((data) => {
                 const playlistOwnerId = data.playlistOwnerId || null;

@@ -36,6 +36,7 @@ function buildHeader({ displayName, isOwner, noteWrapper, editable, songRow, isN
         state.inEditMode = true;
         noteWrapper.classList.add("editing");
         editable.classList.add("editing");
+        menu.style.display = "none";
         actionMenu.style.display = "flex";
         editable.contentEditable = true;
         label.style.display = "none";
@@ -135,7 +136,7 @@ function buildHeader({ displayName, isOwner, noteWrapper, editable, songRow, isN
     }
     
     if (isNew) {
-        requestAnimationFrame(() => enterEditMode()); // TODO: do we need the requestAnimation frame
+        requestAnimationFrame(() => enterEditMode());
     };
 
     return header;
@@ -233,10 +234,7 @@ function onNoteMouseLeave(event, songRow) {
     }
     
     const mapEntry = state.notesMap.get(songRow);
-    if (!mapEntry) {
-        console.log("onNoteMouseLeave not working bc no map entry");
-        return;
-    }
+    if (!mapEntry) return;
 
     state.isHoveringNote = false;
     state.lastHoveredRow = null;
