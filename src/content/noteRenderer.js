@@ -1,5 +1,5 @@
 import { state } from "./globals.js";
-import { createElementWithClass, createButton, getSongIdFromRow, removeCurrentNoteIfAny, placeCaretAtEnd } from "./utils.js";
+import { createElementWithClass, createButton, getSongIdFromRow, removeCurrentNoteIfAny, placeCaretAtEnd, getScrollParent } from "./utils.js";
 import { saveNote, deleteNote } from "./noteFunctions.js";
 import { hideNote, displayNote } from "./noteDisplay.js";
 
@@ -188,23 +188,6 @@ export function createNote(text, displayName, songRow, isOwner, isNew) {
 
     return { noteWrapper, note, hoverBridge };
 }
-
-export function positionNoteAboveRow(megaWrapper, songRow) {
-    const rect = songRow.getBoundingClientRect();
-
-    megaWrapper.style.visibility = "hidden";
-    megaWrapper.style.display = "flex";
-    const height = megaWrapper.offsetHeight;
-
-    const left = rect.left + window.scrollX + 20;
-    const top = rect.top + window.scrollY - height + 10;
-
-    megaWrapper.style.left = `${left}px`;
-    megaWrapper.style.top = `${top}px`;
-
-    megaWrapper.style.visibility = "";
-}
-
 
 function onNoteMouseEnter(songRow) {
     const mapEntry = state.notesMap.get(songRow);

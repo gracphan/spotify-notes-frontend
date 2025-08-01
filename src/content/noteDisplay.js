@@ -1,6 +1,7 @@
 import { state } from "./globals.js";
-import { getSongIdFromRow, getScrollParent } from "./utils.js";
-import { buildMegaWrapper, createNote, positionNoteAboveRow, showAlreadyExistsMessage } from "./noteRenderer.js";
+import { getSongIdFromRow } from "./utils.js";
+import { buildMegaWrapper, createNote, showAlreadyExistsMessage } from "./noteRenderer.js";
+import { positionAllNotes } from "./notePosition.js";
 
 // Sets up editor to create new note
 export function addNewNote(songRow) {
@@ -49,7 +50,7 @@ export function displayNote(songRow, text, displayName, noteOwnerId, isNew) {
 
         document.body.appendChild(megaWrapper);
         requestAnimationFrame(() => {
-            positionNoteAboveRow(megaWrapper, songRow);
+            positionAllNotes();
         });
     }
 
@@ -68,52 +69,27 @@ export function displayNote(songRow, text, displayName, noteOwnerId, isNew) {
     state.currentNote = megaWrapper;
     state.currentSongRow = songRow;
     state.notesMap.set(songRow, { megaWrapper, activeNote: noteWrapper, hideTimeout });
-
-    // Positions note as user scrolls
-    const scrollParent = getScrollParent(songRow);
-    if (scrollParent && !scrollParent.dataset._noteScrollListenerAttached) {
-        scrollParent.addEventListener("scroll", () => {
-            const mapEntry = state.notesMap.get(state.currentSongRow);
-            const currentWrapper = mapEntry?.megaWrapper;
-
-            // Position current note
-            if (currentWrapper && document.body.contains(currentWrapper)) {
-                requestAnimationFrame(() => {
-                    positionNoteAboveRow(currentWrapper, state.currentSongRow);
-                });
-            }
-
-            // Position fading note
-            if (state.fadingNote && document.body.contains(state.fadingNote)) {
-                requestAnimationFrame(() => {
-                    positionNoteAboveRow(state.fadingNote, state.fadingRow);
-                });
-            }
-
-            if (mapEntry && mapEntry.warningMessage && currentWrapper && document.body.contains(currentWrapper)) {
-                const rect = currentWrapper.getBoundingClientRect();
-                const warningMessage = mapEntry.warningMessage;
-                warningMessage.style.left = `${rect.left + window.scrollX}px`;
-                warningMessage.style.top = `${rect.top + window.scrollY - warningMessage.offsetHeight - 8}px`;
-            }
-        });
-        scrollParent.dataset._noteScrollListenerAttached = "true";
-    }
 }
 
 // Show note for a given song row
 export function showNoteOnHover(songRow) {
     if (state.isHoveringNote || state.inEditMode || state.isCreatingNote) {
-        console.log("isHoveringNote");
         return;
+    }
+
+    const mapEntry = state.notesMap.get(songRow);
+    if (mapEntry?.hideTimeout) {
+        clearTimeout(mapEntry.hideTimeout);
+        mapEntry.hideTimeout = null;
+
+        // Restore opacity if mid-fade-out
+        if (mapEntry.megaWrapper) {
+            mapEntry.megaWrapper.style.opacity = "1";
+        }
+        return; // Already visible; no need to re-display
     }
 
     // Already showing note for this row or note for this row is already fading
-    if (state.notesMap.has(songRow)) {
-        console.log("already has note for songrow");
-        return;
-    }
-
     const songId = getSongIdFromRow(songRow);
     if (!state.playlistId || !songId) return;
 
@@ -181,9 +157,6 @@ export function hideNote(songRow) {
     // Clear existing to avoid duplicates
     clearTimeout(mapEntry.hideTimeout);
 
-    state.fadingNote = megaWrapper;
-    state.fadingRow = songRow;
-
     if (state.currentNote === megaWrapper) state.currentNote = null;
     if (state.currentSongRow === songRow) state.currentSongRow = null;
     if (state.lastHoveredRow === songRow) state.lastHoveredRow = null;
@@ -192,8 +165,6 @@ export function hideNote(songRow) {
     state.isHoveringNote = false;
     state.isCreatingNote = false;
     state.inEditMode = false;
-
-    state.notesMap.delete(songRow);
 
     // Allow fade animation before removing from DOM
     mapEntry.hideTimeout = setTimeout(() => {
@@ -204,9 +175,7 @@ export function hideNote(songRow) {
             mapEntry.warningMessage.remove();
             mapEntry.warningMessage = null;
         }
-        if (state.fadingNote) {
-            state.fadingNote = null;
-            state.fadingRow = null;
-        }
+
+        state.notesMap.delete(songRow);
     }, 300);
 }

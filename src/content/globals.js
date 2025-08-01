@@ -8,8 +8,6 @@ export const state = {
 
     currentNote: null, // Tracks which note is currently being displayed
     currentSongRow: null,
-    fadingNote: null,
-    fadingRow: null,
     lastHoveredRow: null,
 
     // Flags

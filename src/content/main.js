@@ -1,6 +1,6 @@
 import { state } from "./globals.js";
 import { showNoteOnHover, addNewNote, hideNote } from "./noteDisplay.js";
-import { positionNoteAboveRow } from "./noteRenderer.js";
+import { positionAllNotes } from "./notePosition.js";
 import { getCurrentPlaylistId, getCurrentPlaylistName } from "./utils.js";
 console.log("Spotify Notes extension loaded!");
 
@@ -97,6 +97,11 @@ document.addEventListener("mouseenter", (event) => {
     if (!songRow) return;
 
     if (state.lastHoveredRow === songRow) {
+        const mapEntry = state.notesMap.get(songRow);
+        if (!mapEntry || parseFloat(mapEntry.megaWrapper?.style.opacity || "0") < 0.9) {
+            // Force re-showing the note
+            showNoteOnHover(songRow);
+        }
         return;
     }
 
@@ -128,9 +133,11 @@ document.addEventListener("mouseleave", (event) => {
         return;
     }
 
-    // If note is already gone or faded, skip hiding again
+    // If note is already gone, skip hiding again
     const mapEntry = state.notesMap.get(songRow);
-    if (!mapEntry) return;
+    if (!mapEntry) {
+        return;
+    }
 
     state.lastHoveredRow = null;
     delete songRow.dataset._noteHovered;
@@ -138,16 +145,9 @@ document.addEventListener("mouseleave", (event) => {
 
 }, true);
 
-
-
 // So note stays attached to song when scrolling
 window.addEventListener("scroll", () => {
-    if (!state.currentSongRow || !state.currentNote) return;
-
-    const entry = state.notesMap.get(state.currentSongRow);
-    if (!entry || !entry.megaWrapper) return;
-
-    positionNoteAboveRow(entry.megaWrapper, state.currentSongRow);
+    positionAllNotes();
 }, { passive: true });
 
 

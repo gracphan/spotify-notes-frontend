@@ -27,8 +27,6 @@ export function getSongNameFromRow(songRow) {
     return nameDiv ? nameDiv.textContent.trim() : null;
 }
 
-
-
 export function getScrollParent(el) {
     while (el && el !== document.body) {
         const style = getComputedStyle(el);
