@@ -16,7 +16,9 @@ export function buildMegaWrapper(songRow) {
 
 function buildHeader({ displayName, isOwner, noteWrapper, editable, songRow, isNew }) {
     const label = createElementWithClass("div", "spotify-note-label");
-    label.textContent = displayName;
+    label.textContent = displayName.length > 25 
+    ? displayName.slice(0, 22) + "..." 
+    : displayName;
 
     const actionMenu = createElementWithClass("div", "spotify-note-actions");
     actionMenu.style.display = "none";

@@ -27,7 +27,7 @@ export function positionAllNotes() {
             scrollParent.dataset._noteScrollListenerAttached = "true";
         }
 
-            // Position note
+        // Position note
         if (megaWrapper && document.body.contains(megaWrapper)) {
             positionNoteAboveRow(megaWrapper, songRow);
         }

@@ -13,7 +13,7 @@
     display: flex;
     pointer-events: auto;
     flex-direction: column;
-    max-width: 30ch;
+    max-width: 25ch;
     min-width: 12ch;
 }
 
@@ -84,7 +84,7 @@
 }
 
 .spotify-note-wrapper.editing {
-    width: 30ch;
+    width: 25ch;
 }
 
 .spotify-note-text.editing {
