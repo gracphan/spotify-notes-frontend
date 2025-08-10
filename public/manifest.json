@@ -3,29 +3,45 @@
     "name": "Spotify Notes",
     "version": "1.0",
     "description": "Add notes to songs in your playlists.",
-    "permissions": ["storage", "identity"],
+    "permissions": [
+        "storage",
+        "identity"
+    ],
     "host_permissions": [
-      "https://open.spotify.com/*",
-      "https://accounts.spotify.com/*",
-      "https://api.spotify.com/*",
-      "https://spotify-notes-backend-production.up.railway.app/*"],
+        "https://open.spotify.com/*",
+        "https://accounts.spotify.com/*",
+        "https://api.spotify.com/*",
+        "https://spotify-notes-backend-production.up.railway.app/*"
+    ],
     "content_scripts": [
-      {
-        "matches": ["https://open.spotify.com/*"],
-        "js": ["content.js"],
-        "css": ["styles.css"],
-        "type": "module"
-      }
+        {
+            "matches": [
+                "https://open.spotify.com/*"
+            ],
+            "js": [
+                "content.js"
+            ],
+            "css": [
+                "styles.css"
+            ],
+            "type": "module"
+        }
     ],
     "background": {
-      "service_worker": "background.js",
-      "type": "module"
+        "service_worker": "background.js",
+        "type": "module"
     },
     "web_accessible_resources": [
-      {
-        "resources": ["auth.html"],
-        "matches": ["<all_urls>"]
-      }
-    ]
-  }
-  
+        {
+            "resources": [
+                "auth.html"
+            ],
+            "matches": [
+                "<all_urls>"
+            ]
+        }
+    ],
+    "action": {
+        "default_icon": "images/spotifynotesicon.png"
+    }
+}

@@ -2,12 +2,12 @@ import { initializeApp } from "firebase/app";
 import { getAuth, signInWithCustomToken } from "firebase/auth";
 
 const firebaseConfig = {
-    apiKey: "AIzaSyC1PXUIXJxJeu6YbEJ0ewkthDeLuyxtevA",
-    authDomain: "spotify-notes-40f50.firebaseapp.com",
-    projectId: "spotify-notes-40f50",
-    storageBucket: "spotify-notes-40f50.firebasestorage.app",
-    messagingSenderId: "1060832233605",
-    appId: "1:1060832233605:web:19c74dad808f779f82c1ec",
+    apiKey: "AIzaSyCmAX-OlyFG9OjdOum6SayjktemcB9H5zU",
+    authDomain: "spotify-notes-extension.firebaseapp.com",
+    projectId: "spotify-notes-extension",
+    storageBucket: "spotify-notes-extension.firebasestorage.app",
+    messagingSenderId: "297682486311",
+    appId: "1:297682486311:web:56f1efc004acc09f19fa02",
 };
 
 const app = initializeApp(firebaseConfig);

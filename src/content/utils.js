@@ -53,7 +53,7 @@ export function createButton(label, onClick) {
 }
 
 export function removeCurrentNoteIfAny() {
-    console.log("removeCurrentNote");
+    //console.log("removeCurrentNote");
     const songRow = state.currentSongRow;
     const mapEntry = state.notesMap.get(songRow);
     if (!songRow || !mapEntry) return;

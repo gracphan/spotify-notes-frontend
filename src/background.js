@@ -131,7 +131,7 @@ const getUserProfile = async () => {
 
         // Sync with backend
         try {
-            const res = await fetch("https://spotify-notes-backend-jpat.onrender.com/users/sync-profile", {
+            const res = await fetch("https://spotify-notes-backend-production.up.railway.app/users/sync-profile", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ userId, displayName })

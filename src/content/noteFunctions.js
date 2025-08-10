@@ -71,7 +71,7 @@ export function deleteNote(songRow) {
         songId
     }, (response) => {
         if (response?.success) {
-            console.log("Note deleted successfully");
+            //console.log("Note deleted successfully");
 
             const cacheKey = `${playlistId}::${songId}`;
 

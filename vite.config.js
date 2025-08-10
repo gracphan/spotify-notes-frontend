@@ -11,7 +11,6 @@ export default defineConfig({
         background: resolve(__dirname, './src/background.js'),
         content: resolve(__dirname, './src/content/main.js'),
         auth: resolve(__dirname, './src/auth.js'),          // auth.js
-        popup: resolve(__dirname, './popup/popup.html'),
       },
       output: {
         entryFileNames: '[name].js',

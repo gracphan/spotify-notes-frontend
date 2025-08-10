@@ -58,7 +58,6 @@ document.addEventListener('click', (event) => {
     if (!songRow) return;
 
     const playlistId = state.playlistId;
-    console.log("playlistId:", playlistId);
     if (!playlistId) return;
 
     // If we don't have the owner ID yet, fetch it
