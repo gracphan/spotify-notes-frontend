@@ -1,7 +1,7 @@
 // Description: Gets Spotify token
 
 const clientId = "e4ae39e4f5ce4591b4330297dcfe700a";
-const redirectUri = chrome.identity.getRedirectURL("auth.html");
+const redirectUri = chrome.identity.getRedirectURL();
 const scope = "user-read-email playlist-read-private";
 
 const generateRandomString = (length) => {
@@ -110,9 +110,7 @@ const getValidAccessToken = async () => {
 
 // Returns userId and displayName
 const getUserProfile = async () => {
-    const { access_token } = await new Promise(resolve =>
-        chrome.storage.local.get(["access_token"], resolve)
-    );
+    const access_token = await getValidAccessToken();
 
     if (!access_token) {
         console.error("No access token available");
@@ -131,7 +129,7 @@ const getUserProfile = async () => {
 
         // Sync with backend
         try {
-            const res = await fetch("https://spotify-notes-backend-production.up.railway.app/users/sync-profile", {
+            const res = await fetch("https://spotify-notes-backend-3ovo.onrender.com/users/sync-profile", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ userId, displayName })
@@ -167,6 +165,16 @@ const checkLoginStatus = () => {
             startSpotifyAuth();
         }
     });
+}
+async function ensureOffscreenDocument() {
+    const hasDoc = await chrome.offscreen.hasDocument?.();
+    if (!hasDoc) {
+        await chrome.offscreen.createDocument({
+            url: "offscreenAuth.html",
+            reasons: ["DOM_PARSER"],
+            justification: "Run Firebase login with custom token"
+        });
+    }
 }
 
 const startSpotifyAuth = async () => {
@@ -206,18 +214,26 @@ const startSpotifyAuth = async () => {
             if (!token) return;
 
             const userProfile = await getUserProfile();
-            if (userProfile) {
-                await chrome.storage.local.set({
-                    spotify_user_id: userProfile.userId,
-                    spotify_display_name: userProfile.displayName
-                });
-                console.log("Stored Spotify user profile");
-
-                // Redirect to auth.html to complete Firebase login
-                chrome.tabs.create({ url: chrome.runtime.getURL("auth.html") });
-            } else {
+            if (!userProfile) {
                 console.error("Failed to get Spotify user profile");
+                return;
             }
+
+            // Store Spotify profile info
+            await chrome.storage.local.set({
+                spotify_user_id: userProfile.userId,
+                spotify_display_name: userProfile.displayName
+            });
+            console.log("Stored Spotify user profile");
+
+            // Offscreen document to complete auth
+            try {
+                await ensureOffscreenDocument();
+                console.log("ensureOffscreenDocument called successfully");
+            } catch (err) {
+                console.error("Failed to create offscreen document:", err);
+            }
+
         }
     );
 };
@@ -225,10 +241,37 @@ const startSpotifyAuth = async () => {
 // Entry point
 checkLoginStatus();
 
+// Have background service worker access chrome storage local
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+    if (msg.type === "GET_SPOTIFY_USER_ID") {
+        chrome.storage.local.get("spotify_user_id", (result) => {
+            sendResponse({ spotify_user_id: result.spotify_user_id });
+        });
+        return true; // Keep message channel open for async response
+    }
+});
+
+
+// Auth message listeners
+chrome.runtime.onMessage.addListener((msg) => {
+    if (msg.type === "FIREBASE_LOGIN_SUCCESS") {
+        chrome.storage.local.set({ firebase_uid: msg.uid }, () => {
+            console.log("Firebase UID saved:", msg.uid);
+        });
+        chrome.offscreen.closeDocument();
+    }
+
+    if (msg.type === "FIREBASE_LOGIN_FAILED") {
+        console.error("Firebase login failed:", msg.error);
+        chrome.offscreen.closeDocument();
+    }
+});
+
+
 // Backend endpoint to save, delete, fetch note
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.action === "saveNote") {
-        fetch("https://spotify-notes-backend-production.up.railway.app/notes", {
+        fetch("https://spotify-notes-backend-3ovo.onrender.com/notes", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(message.data),
@@ -243,7 +286,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.action === "fetchNote") {
         const { userId, playlistId, songId } = message;
 
-        fetch(`https://spotify-notes-backend-production.up.railway.app/notes/${userId}/${playlistId}/${songId}`)
+        fetch(`https://spotify-notes-backend-3ovo.onrender.com/notes/${userId}/${playlistId}/${songId}`)
             .then((res) => res.json())
             .then((data) => sendResponse({ success: true, data }))
             .catch((err) => sendResponse({ success: false, error: err.message }));
@@ -253,7 +296,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
     if (message.action === "deleteNote") {
         const { userId, playlistId, songId } = message;
-        fetch(`https://spotify-notes-backend-production.up.railway.app/notes/${userId}/${playlistId}/${songId}`, {
+        fetch(`https://spotify-notes-backend-3ovo.onrender.com/notes/${userId}/${playlistId}/${songId}`, {
             method: "DELETE"
         })
             .then(res => res.json().then(data => ({ ok: res.ok, data })))
@@ -274,7 +317,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.action === "fetchPlaylistInfo") {
         const { playlistId } = message;
 
-        fetch(`https://spotify-notes-backend-production.up.railway.app/users/playlist-info/${playlistId}`)
+        fetch(`https://spotify-notes-backend-3ovo.onrender.com/users/playlist-info/${playlistId}`)
             .then((res) => res.json())
             .then((data) => {
                 const playlistOwnerId = data.playlistOwnerId || null;

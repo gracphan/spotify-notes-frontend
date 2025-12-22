@@ -29,6 +29,9 @@ export function addNewNote(songRow) {
 export function displayNote(songRow, text, displayName, noteOwnerId, isNew) {
     // If current user is the author of the note being displayed
     const isOwner = (noteOwnerId === state.currentUserId);
+    console.log("noteOwnerId: ", noteOwnerId);
+    console.log("state.currentUserId: ", state.currentUserId);
+    console.log("isOwner of note = ", isOwner);
 
     // Find or create megaWrapper
     let mapEntry = state.notesMap.get(songRow);

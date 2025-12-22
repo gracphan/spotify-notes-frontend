@@ -10,7 +10,7 @@ export default defineConfig({
       input: {
         background: resolve(__dirname, './src/background.js'),
         content: resolve(__dirname, './src/content/main.js'),
-        auth: resolve(__dirname, './src/auth.js'),          // auth.js
+        auth: resolve(__dirname, './src/offScreenAuth.js'),          // auth.js
       },
       output: {
         entryFileNames: '[name].js',

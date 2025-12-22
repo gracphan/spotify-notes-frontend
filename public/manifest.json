@@ -5,25 +5,20 @@
     "description": "Add notes to songs in your playlists.",
     "permissions": [
         "storage",
-        "identity"
+        "identity",
+        "offscreen"
     ],
     "host_permissions": [
         "https://open.spotify.com/*",
         "https://accounts.spotify.com/*",
         "https://api.spotify.com/*",
-        "https://spotify-notes-backend-production.up.railway.app/*"
+        "https://spotify-notes-backend-3ovo.onrender.com/*"
     ],
     "content_scripts": [
         {
-            "matches": [
-                "https://open.spotify.com/*"
-            ],
-            "js": [
-                "content.js"
-            ],
-            "css": [
-                "styles.css"
-            ],
+            "matches": ["https://open.spotify.com/*"],
+            "js": ["content.js"],
+            "css": ["styles.css"],
             "type": "module"
         }
     ],
@@ -33,15 +28,14 @@
     },
     "web_accessible_resources": [
         {
-            "resources": [
-                "auth.html"
-            ],
-            "matches": [
-                "<all_urls>"
-            ]
+            "resources": ["offscreenAuth.html", "src/offscreenAuth.js"],
+            "matches": ["<all_urls>"]
         }
     ],
     "action": {
         "default_icon": "images/spotifynotesicon.png"
+    },
+    "content_security_policy": {
+        "extension_pages": "script-src 'self'; object-src 'self';"
     }
 }

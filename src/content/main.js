@@ -4,10 +4,49 @@ import { positionAllNotes } from "./notePosition.js";
 import { getCurrentPlaylistId, getCurrentPlaylistName } from "./utils.js";
 console.log("Spotify Notes extension loaded!");
 
+function waitForFirebaseUid() {
+    return new Promise((resolve) => {
+        chrome.storage.local.get("firebase_uid", (res) => {
+            if (res.firebase_uid) {
+                resolve(res.firebase_uid);
+                return;
+            }
+
+            const listener = (changes, area) => {
+                if (area === "local" && changes.firebase_uid?.newValue) {
+                    chrome.storage.onChanged.removeListener(listener);
+                    resolve(changes.firebase_uid.newValue);
+                }
+            };
+
+            chrome.storage.onChanged.addListener(listener);
+        });
+    });
+}
+
+
 // Get userId and displayName of current user
-chrome.storage.local.get(["firebase_uid", "spotify_display_name"], (result) => {
-    state.currentUserId = result.firebase_uid;
-    state.currentUserDisplayName = result.spotify_display_name;
+(async () => {
+    state.currentUserId = await waitForFirebaseUid();
+    console.log("Firebase UID ready:", state.currentUserId);
+
+    chrome.storage.local.get("spotify_display_name", (result) => {
+        state.currentUserDisplayName = result.spotify_display_name;
+    });
+})();
+
+
+chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== "local") return;
+
+    if (changes.firebase_uid) {
+        state.currentUserId = changes.firebase_uid.newValue;
+        console.log("Updated currentUserId:", state.currentUserId);
+    }
+
+    if (changes.spotify_display_name) {
+        state.currentUserDisplayName = changes.spotify_display_name.newValue;
+    }
 });
 
 function fetchCollaborators() {
@@ -23,8 +62,8 @@ function fetchCollaborators() {
                     const userIds = response.userIds;
                     state.playlistOwnerId = playlistOwnerId;
                     state.collaboratorCache = userIds;
-                    //console.log("Fetched playlist owner:", playlistOwnerId);
-                    //console.log("Fetched collaborators:", userIds);
+                    console.log("Fetched playlist owner:", playlistOwnerId);
+                    console.log("Fetched collaborators:", userIds);
                 } else {
                     console.warn("No collaborators found or failed to fetch:", response?.error);
                     state.collaboratorCache = [];
@@ -69,7 +108,7 @@ document.addEventListener('click', (event) => {
             },
             (response) => {
                 if (response.success) {
-                    //console.log("Playlist Owner ID:", response.playlistOwnerId);
+                    console.log("Playlist Owner ID:", response.playlistOwnerId);
                     state.playlistOwnerId = response.playlistOwnerId;
                     if (state.currentUserId === state.playlistOwnerId) {
                         addNewNote(songRow);
@@ -81,6 +120,7 @@ document.addEventListener('click', (event) => {
         );
     } else {
         if (state.currentUserId === state.playlistOwnerId) {
+            console.log("Adding new note! Displaying editor");
             addNewNote(songRow);
         }
     }

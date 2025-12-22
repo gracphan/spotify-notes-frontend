@@ -1,30 +1,35 @@
 import { loginWithCustomToken, auth } from "./firebaseClient.js";
 import { onAuthStateChanged } from "firebase/auth";
 
-(async () => {
-    console.log("Starting auth.js");
-    // Get Spotify user ID from local storage
-    const { spotify_user_id } = await new Promise((resolve) =>
-        chrome.storage.local.get(["spotify_user_id"], resolve)
-    );
+// Get spotify_user_id from Chrome storage
+function getSpotifyUserId() {
+  return new Promise((resolve) => {
+    chrome.runtime.sendMessage({ type: "GET_SPOTIFY_USER_ID" }, (response) => {
+      resolve(response?.spotify_user_id);
+    });
+  });
+}
 
+(async () => {
+    console.log("Offscreen auth started");
+
+    const spotify_user_id = await getSpotifyUserId();
+    
     if (!spotify_user_id) {
         console.error("No Spotify user ID found in storage");
+        chrome.runtime.sendMessage({ type: "FIREBASE_LOGIN_FAILED", error: "No spotify_user_id" });
         return;
     }
-    console.log("Spotify user ID found:", spotify_user_id);
-    // Login to Firebase with the Spotify ID
+
     try {
         const user = await loginWithCustomToken(spotify_user_id);
-        chrome.storage.local.set({ firebase_uid: user.uid }, () => {
-            console.log("Firebase UID saved to storage");
+        chrome.runtime.sendMessage({
+            type: "FIREBASE_LOGIN_SUCCESS",
+            uid: user.uid
         });
     } catch (err) {
-        console.error("Login failed", err);
+        chrome.runtime.sendMessage({ type: "FIREBASE_LOGIN_FAILED", error: err.message });
     }
-
-    // Optional: Close the auth.html tab
-    //window.close();
 })();
 
 // Listens to login/logout changes
