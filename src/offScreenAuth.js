@@ -1,11 +1,11 @@
 import { loginWithCustomToken, auth } from "./firebaseClient.js";
 import { onAuthStateChanged } from "firebase/auth";
 
-// Get spotify_user_id from Chrome storage
-function getSpotifyUserId() {
+// Get the Spotify access token from the background worker
+function getSpotifyAccessToken() {
   return new Promise((resolve) => {
-    chrome.runtime.sendMessage({ type: "GET_SPOTIFY_USER_ID" }, (response) => {
-      resolve(response?.spotify_user_id);
+    chrome.runtime.sendMessage({ type: "GET_SPOTIFY_ACCESS_TOKEN" }, (response) => {
+      resolve(response?.accessToken);
     });
   });
 }
@@ -13,16 +13,16 @@ function getSpotifyUserId() {
 (async () => {
     console.log("Offscreen auth started");
 
-    const spotify_user_id = await getSpotifyUserId();
+    const spotifyAccessToken = await getSpotifyAccessToken();
     
-    if (!spotify_user_id) {
-        console.error("No Spotify user ID found in storage");
-        chrome.runtime.sendMessage({ type: "FIREBASE_LOGIN_FAILED", error: "No spotify_user_id" });
+    if (!spotifyAccessToken) {
+        console.error("No Spotify access token available");
+        chrome.runtime.sendMessage({ type: "FIREBASE_LOGIN_FAILED", error: "No Spotify access token" });
         return;
     }
 
     try {
-        const user = await loginWithCustomToken(spotify_user_id);
+        const user = await loginWithCustomToken(spotifyAccessToken);
         chrome.runtime.sendMessage({
             type: "FIREBASE_LOGIN_SUCCESS",
             uid: user.uid

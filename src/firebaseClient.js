@@ -13,17 +13,15 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 
-export async function loginWithCustomToken(spotifyUserId) {
+export async function loginWithCustomToken(spotifyAccessToken) {
     try {
         const response = await fetch("https://spotify-notes-backend-3ovo.onrender.com/auth/custom-token", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ spotifyUserId })
+            headers: { Authorization: `Bearer ${spotifyAccessToken}` }
         });
 
         console.log("Backend response status:", response.status);
         const data = await response.json();
-        console.log("Backend response JSON:", data);
 
         const { customToken } = data;
         if (!customToken) throw new Error("No token returned");

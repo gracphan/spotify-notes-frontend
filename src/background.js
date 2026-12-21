@@ -57,8 +57,15 @@ const getSpotifyToken = async (code) => {
     return data.access_token;
 };
 
+// Shares one refresh between simultaneous requests, since Spotify may replace the refresh_token each time
+let refreshPromise = null;
+const refreshAccessToken = () => {
+    refreshPromise ??= requestNewAccessToken().finally(() => { refreshPromise = null; });
+    return refreshPromise;
+};
+
 // Uses refresh_token to get new access_token when it expires
-const refreshAccessToken = async () => {
+const requestNewAccessToken = async () => {
     const { refresh_token } = await new Promise(resolve =>
         chrome.storage.local.get(["refresh_token"], resolve)
     );
@@ -85,6 +92,7 @@ const refreshAccessToken = async () => {
     if (data.access_token) {
         await chrome.storage.local.set({
             access_token: data.access_token,
+            refresh_token: data.refresh_token || refresh_token,
             token_timestamp: Date.now()
         });
         return data.access_token;
@@ -107,6 +115,13 @@ const getValidAccessToken = async () => {
     }
     return access_token;
 }
+
+// Headers that prove to the backend who the user is
+const getAuthHeaders = async () => {
+    const accessToken = await getValidAccessToken();
+    if (!accessToken) throw new Error("Not logged in to Spotify");
+    return { Authorization: `Bearer ${accessToken}` };
+};
 
 // Returns userId and displayName
 const getUserProfile = async () => {
@@ -131,8 +146,7 @@ const getUserProfile = async () => {
         try {
             const res = await fetch("https://spotify-notes-backend-3ovo.onrender.com/users/sync-profile", {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ userId, displayName })
+                headers: { Authorization: `Bearer ${access_token}` }
             });
 
             const data = await res.json();
@@ -241,12 +255,12 @@ const startSpotifyAuth = async () => {
 // Entry point
 checkLoginStatus();
 
-// Have background service worker access chrome storage local
+// Gives the offscreen document the access token, since it can't use chrome.storage
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-    if (msg.type === "GET_SPOTIFY_USER_ID") {
-        chrome.storage.local.get("spotify_user_id", (result) => {
-            sendResponse({ spotify_user_id: result.spotify_user_id });
-        });
+    if (msg.type === "GET_SPOTIFY_ACCESS_TOKEN") {
+        getValidAccessToken()
+            .then((accessToken) => sendResponse({ accessToken }))
+            .catch(() => sendResponse({ accessToken: null }));
         return true; // Keep message channel open for async response
     }
 });
@@ -271,13 +285,14 @@ chrome.runtime.onMessage.addListener((msg) => {
 // Backend endpoint to save, delete, fetch note
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.action === "saveNote") {
-        fetch("https://spotify-notes-backend-3ovo.onrender.com/notes", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(message.data),
-        })
-            .then((res) => res.json())
-            .then((data) => sendResponse({ success: true, data }))
+        getAuthHeaders()
+            .then((authHeaders) => fetch("https://spotify-notes-backend-3ovo.onrender.com/notes", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", ...authHeaders },
+                body: JSON.stringify(message.data),
+            }))
+            .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
+            .then(({ ok, data }) => sendResponse(ok ? { success: true, data } : { success: false, error: data.error }))
             .catch((err) => sendResponse({ success: false, error: err.message }));
 
         return true; // tells Chrome this is an async response
@@ -296,9 +311,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
     if (message.action === "deleteNote") {
         const { userId, playlistId, songId } = message;
-        fetch(`https://spotify-notes-backend-3ovo.onrender.com/notes/${userId}/${playlistId}/${songId}`, {
-            method: "DELETE"
-        })
+        getAuthHeaders()
+            .then((headers) => fetch(`https://spotify-notes-backend-3ovo.onrender.com/notes/${userId}/${playlistId}/${songId}`, {
+                method: "DELETE",
+                headers
+            }))
             .then(res => res.json().then(data => ({ ok: res.ok, data })))
             .then(({ ok, data }) => {
                 if (ok) {
